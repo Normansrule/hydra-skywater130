@@ -182,6 +182,12 @@ The ULX3S image, the next one to bring up, drawn from its plan and from the boar
 uses. The site's [Boards tab](https://normansrule.github.io/hydra-skywater130/#boards) draws all ten images the
 same way.
 
+## The whole chip, as a blueprint
+
+<img src="docs/img/blueprint.svg" width="100%" alt="Blueprint of the HYDRA-130 OpenFrame chip in its microcontroller build, from a Yosys elaboration: the OpenFrame user area, 3.167 by 4.767 mm, with 44 GPIO pads; reset, pad mux and I2C blocks on the left; the system tile with the SPI port, register map, scheduler (mom_top), cross-bar, ABI v2 front end, secure boot, and the CPU, SIMD and TPU engines; the NTT and crypto slots dashed, with no engine in this build; every bus labelled with its width in bits; the 3.2 mm hardened core block beside it; a title block.">
+
+Drawn by `tools/atlas_blueprint.py` from a Yosys elaboration of `sky130/rtl/hydra_openframe_top.sv` (MCU=1); blocks are not to scale, the frame and core are dimensioned from their layout files. `make readme-check` fails if it no longer matches the elaboration.
+
 ## Manufacturing
 
 What each target needs to be made, read from its hardened run and the process design kit.

@@ -105,6 +105,40 @@ def table(t, items, cap):
     return f'<div class="tablewrap"><table class="mf"><caption>{esc(cap)}</caption><tbody>{rows}</tbody></table></div>' if rows else ""
 
 
+GLANCE = [("Magic DRC", "DRC"), ("LVS errors", "LVS"), ("antenna violating nets", "Antenna"),
+          ("worst setup slack, all corners", "Setup slack"), ("worst hold slack, all corners", "Hold slack"),
+          ("max slew violations, all corners", "Slew warnings"), ("max capacitance violations, all corners", "Cap warnings"),
+          ("max fanout violations, all corners", "Fanout warnings")]
+
+
+def verdict(name, f):
+    """pass, warn or fail for one sign-off number: errors must be 0, slack must be positive, warnings are amber."""
+    v = f.get("value")
+    if not isinstance(v, (int, float)):
+        return "none"
+    if "slack" in name:
+        return "pass" if v > 0 else "fail"
+    if "violations" in name:
+        return "pass" if v == 0 else "warn"
+    return "pass" if v == 0 else "fail"
+
+
+def glance(t):
+    """The sign-off at a glance: one tile per check, coloured by its verdict, each from the fact sheet."""
+    tiles = []
+    for n, lab in GLANCE:
+        f = fact(t, n)
+        if not f:
+            continue
+        v = verdict(n, f)
+        mark = {"pass": "✓", "warn": "!", "fail": "✗", "none": "?"}[v]
+        word = {"pass": "clean" if "slack" not in n else "met", "warn": "open", "fail": "failing", "none": "pending"}[v]
+        shown = (f'{f["value"]:+.3f} ns' if abs(f["value"]) < 1 else f'{f["value"]:+.2f} ns') if "slack" in n and isinstance(f.get("value"), (int, float)) else (fmt(f) or "pending")
+        tiles.append(f'<li class="mf-g mf-{v}"><span class="mf-gk">{esc(lab)}</span><span class="mf-gv">{esc(shown)}</span>'
+                     f'<span class="mf-gw"><b aria-hidden="true">{mark}</b> {word}</span></li>')
+    return f'<ul class="mf-glance" aria-label="Sign-off at a glance">{"".join(tiles)}</ul>' if tiles else ""
+
+
 def section():
     T = load()
     if not T:
@@ -118,6 +152,7 @@ def section():
             f'<section class="mf-target" aria-labelledby="mf-{key}"><h3 id="mf-{key}">{esc(TITLES.get(key, key))}</h3>'
             f'<p class="small">Run <code>{esc(t["run"])}</code>. Values below are read from it and from the PDK by '
             f'<code>tools/tapeout_facts.py</code>; open <b>source</b> on any value for the command that reproduces it.</p>'
+            + glance(t)
             + table(t, KEY, "Die, process, pins and layers")
             + table(t, PITCH, "I/O cell pitch")
             + table(t, POWER, "Power domains")
@@ -157,6 +192,14 @@ INTRO = intro()
 
 
 CSS = r"""
+.mf-glance{list-style:none;padding:0;margin:var(--sp-3) 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+.mf-g{border-radius:12px;padding:12px 14px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:4px;
+ position:relative;overflow:hidden}
+.mf-g::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--mfc)}
+.mf-pass{--mfc:var(--ok)}.mf-warn{--mfc:var(--control)}.mf-fail{--mfc:var(--danger)}.mf-none{--mfc:var(--line)}
+.mf-g{background:color-mix(in srgb,var(--mfc) 9%,var(--surface))}
+.mf-gk{font-size:var(--fs-1);color:var(--ink2)}.mf-gv{font:600 1.3rem/1.1 var(--mono);color:var(--ink);white-space:nowrap}
+.mf-gw{font-size:var(--fs-1);color:var(--mfc);font-weight:600}
 .mf{width:100%}.mf caption{text-align:left;font-weight:600;padding:var(--sp-3) 0 var(--sp-2);color:var(--ink)}
 .mf th{width:38%;font-weight:500;color:var(--ink2);vertical-align:top}.mf td{vertical-align:top}
 .mf-src{margin-top:4px}.mf-src summary{cursor:pointer;color:var(--signal);font-size:var(--fs-1);min-height:24px}

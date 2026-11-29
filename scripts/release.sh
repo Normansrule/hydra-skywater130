@@ -73,6 +73,24 @@ say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 # ("You are not currently on a branch"), and the run stopped half done. This
 # works out where each repository pushes to, and that the push will be a
 # fast-forward, before anything is committed.
+# The CPU and GPU submodules (ext/*) are not pushed by this script, so their
+# commits must already be on GitHub. On 2026-11-23 v70 pointed ext/sixfold-cpu
+# at a commit that was still only on this disk (Sixfold's main had moved, so it
+# was not pushed); every CI job failed at checkout with "not our ref".
+published_submodules() {
+  local sub sha
+  for sub in $(git -C "$ROOT" config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}' | grep '^ext/'); do
+    [[ -d "$ROOT/$sub/.git" || -f "$ROOT/$sub/.git" ]] || continue
+    sha=$(git -C "$ROOT/$sub" rev-parse HEAD)
+    git -C "$ROOT/$sub" fetch -q origin || { echo "release.sh: cannot fetch $sub from origin"; exit 1; }
+    if [[ -z "$(git -C "$ROOT/$sub" branch -r --contains "$sha" 2>/dev/null)" ]]; then
+      echo "release.sh: $sub is at ${sha:0:7}, which is on no branch of its GitHub repository."
+      echo "  Push it first (a branch is enough), or CI and every clone fail at checkout. Nothing has been changed."; exit 1
+    fi
+    echo "    $sub: ${sha:0:7} is on GitHub"
+  done
+}
+
 # ---------------------------------------------------------------------------
 push_target() {   # push_target <repo> -> sets BR (remote branch) or exits
   local repo="$1" name="$2" cur
@@ -115,6 +133,7 @@ too_big() {   # too_big <repo> <name>: list files `git add -A` would take that e
 }
 
 say "0/5  Push targets"
+published_submodules
 TILE_IS_REPO=0
 if [[ -d "$TILE/.git" ]] || [[ -f "$TILE/.git" ]]; then
   TILE_IS_REPO=1

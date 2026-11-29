@@ -2548,12 +2548,12 @@
     "ext/sixfold-cpu/src/Carry_Save_Multiplier.sv": "d626489e979e2e0b1eaaa826b9a822a568ac640e3fa25e72f148e09eaca74133",
     "ext/sixfold-cpu/src/Control_Status_Register_File.sv": "4ee5bf34f60fd7fb21c09bb0be73ec740208d4932e1618d76a210ec73a45bc0b",
     "ext/sixfold-cpu/src/Control_Unit.sv": "6be1b2d2e2022cfcb76beab6f500962ae440bc12ad3d4179ecf5f1c99c878736",
-    "ext/sixfold-cpu/src/Custom_Unit.sv": "f7552a1adb88be514e8df75d7f2998f51b065cdde4e869b000c25d4d46f02263",
-    "ext/sixfold-cpu/src/Data_Cache.sv": "43e84bf10b85010827a217a94851a871d98f4405e3c493795b372c079a55db5f",
+    "ext/sixfold-cpu/src/Custom_Unit.sv": "de388af38fef75592a2cdd102f965a09533c5abaa9bbdc690a2463b4fecd3968",
+    "ext/sixfold-cpu/src/Data_Cache.sv": "dd9c6da1ee2fb7e02968cb10d682b0ff446de592c92d81c984d058328fb1cdb2",
     "ext/sixfold-cpu/src/GShare_Branch_Predictor.sv": "2aa0c1a81ec28bc2b9e32e3a27d164fe171224218ec1b7e2393fad7a4d634f6f",
     "ext/sixfold-cpu/src/IMMEDIATEop_pkg.sv": "32cb28ab04fd0e2b63721099d38b0e5442e3cff635f679da65a4854435ebd4bf",
     "ext/sixfold-cpu/src/Immediate_Generator.sv": "5e2ed91c3ebe908ebfe756fd011b305d5890d1992a2048e9ed11ab577863b43d",
-    "ext/sixfold-cpu/src/Instruction_Cache.sv": "a81c539d757832ddb6c00bc6656eb02c21e17182e3c5f24fc78cea3d35e9fbf3",
+    "ext/sixfold-cpu/src/Instruction_Cache.sv": "bd3621fd3c6dab477f2f3ce8ca2978976de40c8636281f945e2f1e4ecbd90749",
     "ext/sixfold-cpu/src/Iterative_Multiply_Divide_Unit.sv": "5f87a17f3d540c51dcec2f17fc6af2dc0199ca0c863e65c627ebfd52df5d174d",
     "ext/sixfold-cpu/src/Leading_Zero_Counter.sv": "0164430e61f17698e3f6cca08686696b18aa80f864d0480ebb473304624cf505",
     "ext/sixfold-cpu/src/Load_Control_Unit.sv": "ff8c2b0f7cae4fa8dec4850157da5b8776340856807da15be60b9183df370874",
@@ -2564,7 +2564,7 @@
     "ext/sixfold-cpu/src/Prefix_Negate.sv": "4e7ac6d24f97b24c542c5f6619c639fbfe75109b432b9e08cbc7d4356cf37290",
     "ext/sixfold-cpu/src/Register_File.sv": "7e5f1975a0c9a7c6bd364de385a25ae90bd538309c2feff8802e52e714d50f7d",
     "ext/sixfold-cpu/src/Return_Address_Stack.sv": "da56cabe708aef11765878fc2210b5fb778b336138f8f5e04cd8d3060626ba68",
-    "ext/sixfold-cpu/src/Riscv64.sv": "2a22979c94fcddeb11c63a5b778b66d378e093301f6d96611bedf2fcb0636d44",
+    "ext/sixfold-cpu/src/Riscv64.sv": "3ee9d13a52ef551e2007b8ef137ce4275b9f64ff05a19afb59ace1e556a3e988",
     "ext/sixfold-cpu/src/Store_Control_Unit.sv": "da1fc5733b01391f4b511df16c6f4e0fe6f3df86061c5f95a71a7f4fcd27f88c",
     "ext/sixfold-cpu/src/Tournament_Chooser.sv": "dd3e7df8cb739ff5e57bac098a194bbcf25f7f480659bb8c2e6dac445f1e1259",
     "ext/sixfold-cpu/src/WRITEBACK_op_pkg.sv": "1d3b94a99fa0d896b1c733ff3a7635069b2e27aeab231b641f2dc03afbde1b9a",
@@ -2584,7 +2584,7 @@
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421",
     "sys/rtl/hydra_abi_v2.sv": "0e4ccf10f53e5cdf49b01f12d4689d039acb9b2be903d83b6ed4a44f00d118ef",
-    "sys/rtl/hydra_engine_cpu.sv": "497a44af355200f8ff96fe6e3ee3bcbc6f8a5be61312f830d2dde969e5b84f5f",
+    "sys/rtl/hydra_engine_cpu.sv": "f5eaa2b37f01003666a060008d999bbe2b7a8ae4ad88dd42b2e251412fd74196",
     "sys/rtl/hydra_engine_gpu.sv": "2ead19288e17cda14d51ce2e8a2d915a76650a4251403c11e71d0ca2cd248e98",
     "sys/rtl/hydra_engine_tpu_dma.sv": "66cd32db68e04c24bf2d4dbe452e927064b2258d9257d5042d923ac84906b00a",
     "sys/rtl/hydra_sys_tile.sv": "bb9679baf35b7693b3fc87130f00f554ccd7b06871d460e60e11339b9402dead",
@@ -3655,7 +3655,7 @@
    "sha256": "65dc11345222c06046eb647cf7bf901890ef823e6bfa243ec4cad1b8625d5d8e"
   },
   "ext/sixfold-cpu/src/ALU.sv": {
-   "commit": "6e28a76dcc38d91f45d29c766fa66507ae95bacf",
+   "commit": "81e447d73e4f5f1a2e129f1b9279f10b388aaf90",
    "dirty": false,
    "path": "src/ALU.sv",
    "repo": "Normansrule/sixfold-cpu",
@@ -3704,7 +3704,7 @@
    "sha256": "d626489e979e2e0b1eaaa826b9a822a568ac640e3fa25e72f148e09eaca74133"
   },
   "ext/sixfold-cpu/src/Control_Status_Register_File.sv": {
-   "commit": "6e28a76dcc38d91f45d29c766fa66507ae95bacf",
+   "commit": "81e447d73e4f5f1a2e129f1b9279f10b388aaf90",
    "dirty": false,
    "path": "src/Control_Status_Register_File.sv",
    "repo": "Normansrule/sixfold-cpu",
@@ -3718,18 +3718,18 @@
    "sha256": "6be1b2d2e2022cfcb76beab6f500962ae440bc12ad3d4179ecf5f1c99c878736"
   },
   "ext/sixfold-cpu/src/Custom_Unit.sv": {
-   "commit": "6e28a76dcc38d91f45d29c766fa66507ae95bacf",
+   "commit": "81e447d73e4f5f1a2e129f1b9279f10b388aaf90",
    "dirty": false,
    "path": "src/Custom_Unit.sv",
    "repo": "Normansrule/sixfold-cpu",
-   "sha256": "f7552a1adb88be514e8df75d7f2998f51b065cdde4e869b000c25d4d46f02263"
+   "sha256": "de388af38fef75592a2cdd102f965a09533c5abaa9bbdc690a2463b4fecd3968"
   },
   "ext/sixfold-cpu/src/Data_Cache.sv": {
-   "commit": "6e28a76dcc38d91f45d29c766fa66507ae95bacf",
+   "commit": "81e447d73e4f5f1a2e129f1b9279f10b388aaf90",
    "dirty": false,
    "path": "src/Data_Cache.sv",
    "repo": "Normansrule/sixfold-cpu",
-   "sha256": "43e84bf10b85010827a217a94851a871d98f4405e3c493795b372c079a55db5f"
+   "sha256": "dd9c6da1ee2fb7e02968cb10d682b0ff446de592c92d81c984d058328fb1cdb2"
   },
   "ext/sixfold-cpu/src/GShare_Branch_Predictor.sv": {
    "commit": "2af0f4ccd675656a1fa6bfc24acb99c3cb4d2520",
@@ -3753,14 +3753,14 @@
    "sha256": "5e2ed91c3ebe908ebfe756fd011b305d5890d1992a2048e9ed11ab577863b43d"
   },
   "ext/sixfold-cpu/src/Instruction_Cache.sv": {
-   "commit": "6e28a76dcc38d91f45d29c766fa66507ae95bacf",
+   "commit": "81e447d73e4f5f1a2e129f1b9279f10b388aaf90",
    "dirty": false,
    "path": "src/Instruction_Cache.sv",
    "repo": "Normansrule/sixfold-cpu",
-   "sha256": "a81c539d757832ddb6c00bc6656eb02c21e17182e3c5f24fc78cea3d35e9fbf3"
+   "sha256": "bd3621fd3c6dab477f2f3ce8ca2978976de40c8636281f945e2f1e4ecbd90749"
   },
   "ext/sixfold-cpu/src/Iterative_Multiply_Divide_Unit.sv": {
-   "commit": "6e28a76dcc38d91f45d29c766fa66507ae95bacf",
+   "commit": "81e447d73e4f5f1a2e129f1b9279f10b388aaf90",
    "dirty": false,
    "path": "src/Iterative_Multiply_Divide_Unit.sv",
    "repo": "Normansrule/sixfold-cpu",
@@ -3774,7 +3774,7 @@
    "sha256": "0164430e61f17698e3f6cca08686696b18aa80f864d0480ebb473304624cf505"
   },
   "ext/sixfold-cpu/src/Load_Control_Unit.sv": {
-   "commit": "6e28a76dcc38d91f45d29c766fa66507ae95bacf",
+   "commit": "81e447d73e4f5f1a2e129f1b9279f10b388aaf90",
    "dirty": false,
    "path": "src/Load_Control_Unit.sv",
    "repo": "Normansrule/sixfold-cpu",
@@ -3830,11 +3830,11 @@
    "sha256": "da56cabe708aef11765878fc2210b5fb778b336138f8f5e04cd8d3060626ba68"
   },
   "ext/sixfold-cpu/src/Riscv64.sv": {
-   "commit": "6e28a76dcc38d91f45d29c766fa66507ae95bacf",
+   "commit": "81e447d73e4f5f1a2e129f1b9279f10b388aaf90",
    "dirty": false,
    "path": "src/Riscv64.sv",
    "repo": "Normansrule/sixfold-cpu",
-   "sha256": "2a22979c94fcddeb11c63a5b778b66d378e093301f6d96611bedf2fcb0636d44"
+   "sha256": "3ee9d13a52ef551e2007b8ef137ce4275b9f64ff05a19afb59ace1e556a3e988"
   },
   "ext/sixfold-cpu/src/Store_Control_Unit.sv": {
    "commit": "11ab01f96a517ab60417c8c99dc41b67837310cc",
@@ -3865,7 +3865,7 @@
    "sha256": "34295fa51d43a75fcbaba57ec9cb024759c6b4fd54545c37acc431e4f131320a"
   },
   "ext/sixfold-cpu/src/const_pkg.sv": {
-   "commit": "6e28a76dcc38d91f45d29c766fa66507ae95bacf",
+   "commit": "81e447d73e4f5f1a2e129f1b9279f10b388aaf90",
    "dirty": false,
    "path": "src/const_pkg.sv",
    "repo": "Normansrule/sixfold-cpu",
@@ -4096,11 +4096,11 @@
    "sha256": "0e4ccf10f53e5cdf49b01f12d4689d039acb9b2be903d83b6ed4a44f00d118ef"
   },
   "sys/rtl/hydra_engine_cpu.sv": {
-   "commit": "521c8c14fc18bccb821427376f6471ee48f91187",
+   "commit": "84133e0abbff2a2c9ced825eb0b838225aa3abcb",
    "dirty": true,
    "path": "sys/rtl/hydra_engine_cpu.sv",
    "repo": "Normansrule/hydra-skywater130",
-   "sha256": "497a44af355200f8ff96fe6e3ee3bcbc6f8a5be61312f830d2dde969e5b84f5f"
+   "sha256": "f5eaa2b37f01003666a060008d999bbe2b7a8ae4ad88dd42b2e251412fd74196"
   },
   "sys/rtl/hydra_engine_gpu.sv": {
    "commit": "521c8c14fc18bccb821427376f6471ee48f91187",
@@ -4215,7 +4215,7 @@
   "hydra_engine_cpu": {
    "file": "sys/rtl/hydra_engine_cpu.sv",
    "first": 53,
-   "last": 379
+   "last": 398
   },
   "hydra_engine_gpu": {
    "file": "sys/rtl/hydra_engine_gpu.sv",

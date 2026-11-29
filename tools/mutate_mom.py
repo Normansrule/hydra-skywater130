@@ -198,6 +198,11 @@ MUTATIONS = [
      "      if (1'b0) bus_addr <= bus_addr + 16'd1;",
      "i2c-gpio"),
     # v67: the CPU's console UART, LEDs and the GPIO owner
+    # v71: the packed compute instructions must be built into the CPU slot
+    ("XCOMP-01 the CPU built without the packed instructions: paddus.b and pavgu.b give 0", "sys/rtl/hydra_engine_cpu.sv",
+     "    .XCOMPUTE(1'b1) // the packed byte and halfword instructions",
+     "    .XCOMPUTE(1'b0) // the packed byte and halfword instructions",
+     "cpu-xcompute"),
     # v70: Zifencei -- fence.i must empty the instruction cache
     ("FENCE-01 fence.i leaves the instruction cache full: the old instructions run", "sys/rtl/hydra_engine_cpu.sv",
      "        .clk(clk), .reset(core_reset || icache_invalidate), .FREEZE(HALTED),",

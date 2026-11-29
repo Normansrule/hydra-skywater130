@@ -163,6 +163,12 @@ module hydra_engine_cpu #(
   wire [31:0] icache_dout;
   wire        icache_hit, dcache_hit;
   wire        icache_invalidate; // fence.i in EXECUTE: the instruction cache empties at this edge
+  // Sixfold's SRAM_CACHES path (81e447d on): the edges the core's FETCH2 and MEMORY data registers load, and the
+  // caches' answers to them. The core here keeps SRAM_CACHES = 0, so it reads its own registers and these are
+  // connected as Sixfold's Riscv64_top.sv connects them, ready for a build with the arrays in SRAM.
+  wire        icache_capture, dcache_capture;
+  wire [31:0] icache_dout_late;
+  wire [63:0] dcache_dout_late;
   wire [63:0] mem_dout;
   wire        is_dev = (dcache_addr[63:8] == MMIO_BASE[63:8]);
   wire        host_we = ld_we && host_owns;
@@ -275,23 +281,33 @@ module hydra_engine_cpu #(
           for (int b = 0; b < 8; b++) if (dcache_we[b]) mem[da + 16'(b)] <= dcache_din[8*b +: 8];
         rd_data <= {mem[{rd_addr, 2'b11}], mem[{rd_addr, 2'b10}], mem[{rd_addr, 2'b01}], mem[{rd_addr, 2'b00}]};
       end
+      assign icache_dout_late = 32'd0;
+      assign dcache_dout_late = 64'd0;
+      wire _unused_capture = &{1'b0, icache_capture, dcache_capture};
     end else begin : g_cached
       // Sixfold's caches and its block memory, as in its Sixfold_System.sv.
       // The host shares the memory's one write port and its data refill
       // read port, and only while the core is not running.
       wire [63:0] irefill_addr, drefill_addr;
       wire [255:0] irefill_line, drefill_line;
-      wire [63:0] cache_data;
+      wire [63:0] cache_data, cache_data_late;
       InstructionCache #(.MISS_LATENCY(MISS_LATENCY), .SETS(CACHE_SETS)) u_icache (
         .clk(clk), .reset(core_reset || icache_invalidate), .FREEZE(HALTED),
         .FETCH_ADDRESS(icache_addr), .INSTRUCTION(icache_dout), .HIT(icache_hit),
-        .REFILL_ADDRESS(irefill_addr), .REFILL_LINE(irefill_line));
+        .REFILL_ADDRESS(irefill_addr), .REFILL_LINE(irefill_line),
+        .CAPTURE(icache_capture), .INSTRUCTION_LATE(icache_dout_late));
       DataCache #(.MISS_LATENCY(MISS_LATENCY), .SETS(CACHE_SETS)) u_dcache (
         .clk(clk), .reset(core_reset), .FREEZE(HALTED),
         .LOAD_REQUEST(dcache_re), .ADDRESS(dcache_addr), .WRITE_MASK(dcache_we), .WRITE_DATA(dcache_din),
         .READ_DATA(cache_data), .HIT(dcache_hit),
-        .REFILL_ADDRESS(drefill_addr), .REFILL_LINE(drefill_line));
+        .REFILL_ADDRESS(drefill_addr), .REFILL_LINE(drefill_line),
+        .CAPTURE(dcache_capture), .READ_DATA_LATE(cache_data_late));
       assign mem_dout = is_dev ? 64'd0 : cache_data;
+      // a device read answers 0 here, so the late data is 0 when the captured load was a device's (Sixfold's top
+      // keeps IS_DEVICE_LATE the same way)
+      logic is_dev_late;
+      always_ff @(posedge clk) if (dcache_capture) is_dev_late <= is_dev;
+      assign dcache_dout_late = is_dev_late ? 64'd0 : cache_data_late;
       // host words are 32 bits: put one in its doubleword lane
       wire [15:0] host_byte = {ld_addr, 2'b00};
       wire [15:0] w_addr = host_we ? {host_byte[15:3], 3'b000} : dcache_addr[15:0];
@@ -325,7 +341,8 @@ module hydra_engine_cpu #(
   /* verilator lint_off PINCONNECTEMPTY */
   Riscv64 #(
     .GSHARE_HISTORY_BITS(6), .BTB_ENABLE(1'b1), .RAS_ENABLE(1'b1), .PRECISE_LOAD_STALL(1'b1),
-    .ITERATIVE_MULTIPLY_DIVIDE(1'b1), .TOURNAMENT_PREDICTOR(1'b1), .ZIFENCEI(1'b1)
+    .ITERATIVE_MULTIPLY_DIVIDE(1'b1), .TOURNAMENT_PREDICTOR(1'b1), .ZIFENCEI(1'b1),
+    .XCOMPUTE(1'b1) // the packed byte and halfword instructions (Sixfold 81e447d), as every build of its model has
   ) u_core (
     .clk(clk), .reset(core_reset), .BRANCH_PREDICTION_ENABLE(1'b1),
     .RESET_VECTOR({32'd0, entry}),
@@ -333,6 +350,8 @@ module hydra_engine_cpu #(
     .dcache_addr(dcache_addr), .icache_addr(icache_addr), .dcache_we(dcache_we),
     .dcache_din(dcache_din), .dcache_dout(dcache_dout), .icache_dout(icache_dout),
     .icache_hit(icache_hit), .icache_invalidate(icache_invalidate), .dcache_re(dcache_re), .dcache_hit(dcache_hit),
+    .icache_capture(icache_capture), .dcache_capture(dcache_capture),
+    .icache_dout_late(icache_dout_late), .dcache_dout_late(dcache_dout_late),
     .csr(csr_tohost), .HALTED(HALTED),
     .DEBUG_REGISTER_ADDRESS(dbg_reg), .DEBUG_REGISTER_DATA(dbg_data),
     .TRACE_VALID(), .TRACE_FETCH1_PC(), .TRACE_FETCH2_PC(), .TRACE_DECODE_PC(), .TRACE_EXECUTE_PC(),

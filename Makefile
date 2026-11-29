@@ -29,7 +29,7 @@ provenance:                   ## which board bitstreams were built from the curr
 	@for d in fpga/build/*/; do grep -q '^provenance:' $$d/Makefile 2>/dev/null || continue; \
 	  $(MAKE) -s --no-print-directory -C $$d provenance 2>/dev/null || true; done
 
-verify: check-deps site-check readme-check tt-ready rst-sync-copy tile-shared lint basys3-selftest check-tile cost-mux cost-cal keyvault mailbox sha256 sha256-stream measure pcr selftest xsec jtag jtag-bridge padmux xbar xbar-bound tpu simd ntt ntt-moduli dma dma-simd dma-ntt memboard system systile systile-tpu systile-mem systile-two tile diff harness jtag-harness gpu systile-gpu select-proof abi-v2 systile-abi cpu-quick systile-cpu cpu-uart cpu-fence systile-disp secure-boot systile-boot i2c-gpio sky130 sky130-mcu tools boards bind uart-baud isa-check
+verify: check-deps site-check readme-check tt-ready rst-sync-copy tile-shared lint basys3-selftest check-tile cost-mux cost-cal keyvault mailbox sha256 sha256-stream measure pcr selftest xsec jtag jtag-bridge padmux xbar xbar-bound tpu simd ntt ntt-moduli dma dma-simd dma-ntt memboard system systile systile-tpu systile-mem systile-two tile diff harness jtag-harness gpu systile-gpu select-proof abi-v2 systile-abi cpu-quick systile-cpu cpu-uart cpu-fence cpu-xcompute systile-disp secure-boot systile-boot i2c-gpio sky130 sky130-mcu tools boards bind uart-baud isa-check
 	@echo "=== all checks passed ==="
 
 # All three targets from the one source, in one command. Each depends on the
@@ -269,12 +269,15 @@ readme-check:                 ## lead figures current; every README number match
 	@python3 tools/atlas_boards.py --check
 	@python3 tools/atlas_mfg.py --check
 	@python3 tools/atlas_ttfit.py --check
+	@python3 tools/atlas_blueprint.py --check
 
 site:                         ## regenerate the project page and the architecture diagram
 	python3 tools/gen_site.py
 
 site-check:                   ## the page and diagram still match the repository (writes nothing)
 	@python3 tools/gen_site.py --check
+	@python3 tools/atlas_lens.py --check
+	@python3 -m pytest tools/test_atlas_lens.py tools/test_atlas_blueprint.py tools/test_atlas_mfg.py -q -p no:cacheprovider
 
 atlas:                        ## the atlas data: what each build elaborates, every trace re-recorded from passing tests
 	python3 tools/atlas_derive.py
@@ -362,11 +365,12 @@ cpu-cached:                   ## the synthesizable CPU build (Sixfold's caches +
 	  sys/rtl/hydra_engine_cpu.sv sys/tb/tb_hydra_engine_cpu.sv 2>&1 | { grep -v -e 'sorry: constant selects' || true; }
 	$(SIM) --tail 2 -- vvp -n $(SIMTMP)/hydra_cpu_c +dir=$(SIMTMP)/cpuvec_c/05_fibonacci +neg
 	@n=0; while read -r p; do \
-	  RUNSIM_TIMEOUT=2400 $(SIM) --tail 1 --show '^PASS' -- vvp -n $(SIMTMP)/hydra_cpu_c +dir=$(SIMTMP)/cpuvec_c/$$p || exit 1; \
+	  RUNSIM_TIMEOUT=7200 $(SIM) --tail 1 --show '^PASS' -- vvp -n $(SIMTMP)/hydra_cpu_c +dir=$(SIMTMP)/cpuvec_c/$$p || exit 1; \
 	  n=$$((n+1)); done < $(SIMTMP)/cpuvec_c/programs.txt; \
 	  echo "PASS cpu-cached: $$n Sixfold programs on its caches and block memory give the cached model's registers, TOHOST and cycle count"
 
-# (The CPU loops allow 2,400 s a program: 22_multitasking took 859 s on the
+# (The CPU loops allow 7,200 s a program since v71: 25_pixel_blend (66,680 cycles, run twice) took more
+# than 2,400 s on the flat build, 2026-11-25. Before that they allowed 2,400 s: 22_multitasking took 859 s on the
 # cached build on a loaded machine, 2026-11-09, close to runsim's 900 s default.)
 # The chip's CPU memory: SkyWater 130 OpenRAM macros, simulated with the PDK's
 # own Verilog model of the macro. MEM=65536 (32 macros) must match Sixfold's
@@ -386,6 +390,25 @@ sram-model:                   ## fetch the SkyWater 130 SRAM macro's Verilog mod
 
 MEM ?= 65536
 CSETS ?= 64
+cpu-xcompute:                 ## the packed compute instructions (Sixfold's xcompute group): HYDRA's hydra_xcompute.s, hand-worked edge lanes, on the flat, cached and SRAM builds
+	@test -f $(SIXFOLD)/src/Custom_Unit.sv || { echo "FAIL cpu-xcompute: $(SIXFOLD) has no packed instructions (Sixfold before 81e447d)"; exit 1; }
+	@test -n "$(SRAM_V)" || { echo "FAIL cpu-xcompute: the sky130 SRAM macro model is missing (make sram-model)"; exit 1; }
+	rm -rf $(SIMTMP)/cpuvec_x && node tools/cpu_vectors.mjs $(SIXFOLD) $(SIMTMP)/cpuvec_x sys/tb/programs/hydra_xcompute.s > /dev/null
+	@r=$(SIMTMP)/cpuvec_x/hydra_xcompute/regs.txt; \
+	  test "$$(sed -n 11p $$r) $$(sed -n 12p $$r) $$(sed -n 13p $$r)" = "0000000000000000 ffffff0103050709 8080800102030405" || \
+	  { echo "FAIL cpu-xcompute: Sixfold's model does not give the hand-worked lanes (a0 a1 a2 = $$(sed -n 11,13p $$r | tr '\n' ' '))"; exit 1; }
+	iverilog -g2012 -o $(SIMTMP)/hydra_cpu_x $(SIXFOLD_RTL) sys/rtl/hydra_engine_cpu.sv sys/tb/tb_hydra_engine_cpu.sv 2>&1 | \
+	  { grep -v -e 'sorry: constant selects' -e 'unique0 qualities' || true; }
+	$(SIM) --tail 1 --show '^PASS' -- vvp -n $(SIMTMP)/hydra_cpu_x +dir=$(SIMTMP)/cpuvec_x/hydra_xcompute
+	iverilog -g2012 -Ptb_hydra_engine_cpu.CACHED=1 -o $(SIMTMP)/hydra_cpu_xc $(SIXFOLD_CACHED_RTL) \
+	  sys/rtl/hydra_engine_cpu.sv sys/tb/tb_hydra_engine_cpu.sv 2>&1 | { grep -v -e 'sorry: constant selects' -e 'unique0 qualities' || true; }
+	$(SIM) --tail 1 --show '^PASS' -- vvp -n $(SIMTMP)/hydra_cpu_xc +dir=$(SIMTMP)/cpuvec_x/hydra_xcompute
+	iverilog -g2012 -Ptb_hydra_engine_cpu.CACHED=1 -Ptb_hydra_engine_cpu.SRAM=1 -Ptb_hydra_engine_cpu.MEM_BYTES=$(MEM) -Ptb_hydra_engine_cpu.CACHE_SETS=$(CSETS) \
+	  -o $(SIMTMP)/hydra_cpu_xs $(SIXFOLD_CACHED_RTL) sys/tb/timescale_1ns.v $(SRAM_V) sys/rtl/hydra_cpu_sram.sv \
+	  sys/rtl/hydra_engine_cpu.sv sys/tb/tb_hydra_engine_cpu.sv 2>&1 | { grep -v -e 'sorry: constant selects' -e 'unique0 qualities' || true; }
+	$(SIM) --tail 1 --show '^PASS' -- vvp -n $(SIMTMP)/hydra_cpu_xs +dir=$(SIMTMP)/cpuvec_x/hydra_xcompute
+	@echo "PASS cpu-xcompute: paddus.b and pavgu.b on overflowing, zero and small lanes equal the hand-worked words in Sixfold's model, and the flat, cached and SkyWater 130 SRAM builds give the model's registers (25_pixel_blend, 2048 pixels, runs in make cpu, cpu-cached and cpu-sram)"
+
 cpu-fence:                    ## fence.i (Zifencei): Sixfold's tests/fence_i.s rewrites cached code; flat, cached and SRAM builds must run the new words
 	@test -f $(SIXFOLD)/tests/fence_i.s || { echo "FAIL cpu-fence: $(SIXFOLD)/tests/fence_i.s missing (Sixfold before Zifencei)"; exit 1; }
 	@test -n "$(SRAM_V)" || { echo "FAIL cpu-fence: the sky130 SRAM macro model is missing (make sram-model)"; exit 1; }
@@ -403,6 +426,24 @@ cpu-fence:                    ## fence.i (Zifencei): Sixfold's tests/fence_i.s r
 	$(SIM) --tail 1 --show '^PASS' -- vvp -n $(SIMTMP)/hydra_cpu_fs +dir=$(SIMTMP)/cpuvec_f/fence_i
 	@echo "PASS cpu-fence: Sixfold's fence_i (cached loop body, the instruction behind fence.i, a learned jump rewritten; a0 = 4323) gives the model's registers on the flat, cached and SkyWater 130 SRAM builds"
 
+cpu-riscv-tests:              ## the official riscv-tests (RV64I, M, Zba, Zbb, Zbs) on the CPU slot: flat, cached and SRAM builds vs Sixfold's model
+	@command -v riscv64-unknown-elf-gcc > /dev/null || command -v riscv64-linux-gnu-gcc > /dev/null || { echo "FAIL cpu-riscv-tests: no RISC-V GCC (apt install gcc-riscv64-unknown-elf)"; exit 1; }
+	@test -f $(SIXFOLD)/tools/riscv_tests.mjs || { echo "FAIL cpu-riscv-tests: $(SIXFOLD) has no tools/riscv_tests.mjs (Sixfold before 81e447d)"; exit 1; }
+	@test -n "$(SRAM_V)" || { echo "FAIL cpu-riscv-tests: the sky130 SRAM macro model is missing (make sram-model)"; exit 1; }
+	cd $(SIXFOLD) && node tools/riscv_tests.mjs --no-rtl > $(SIMTMP)/riscv_tests_model.log 2>&1 || { tail -20 $(SIMTMP)/riscv_tests_model.log; echo "FAIL cpu-riscv-tests: Sixfold's own riscv-tests run (model) failed"; exit 1; }
+	rm -rf $(SIMTMP)/cpuvec_rt && node tools/cpu_vectors.mjs $(SIXFOLD) $(SIMTMP)/cpuvec_rt --images=$(SIXFOLD)/build/riscv-tests > $(SIMTMP)/cpuvec_rt.log
+	iverilog -g2012 -o $(SIMTMP)/hydra_cpu_rt $(SIXFOLD_RTL) sys/rtl/hydra_engine_cpu.sv sys/tb/tb_hydra_engine_cpu.sv 2>&1 | \
+	  { grep -v -e 'sorry: constant selects' -e 'unique0 qualities' || true; }
+	iverilog -g2012 -Ptb_hydra_engine_cpu.CACHED=1 -o $(SIMTMP)/hydra_cpu_rtc $(SIXFOLD_CACHED_RTL) \
+	  sys/rtl/hydra_engine_cpu.sv sys/tb/tb_hydra_engine_cpu.sv 2>&1 | { grep -v -e 'sorry: constant selects' -e 'unique0 qualities' || true; }
+	iverilog -g2012 -Ptb_hydra_engine_cpu.CACHED=1 -Ptb_hydra_engine_cpu.SRAM=1 -Ptb_hydra_engine_cpu.MEM_BYTES=$(MEM) -Ptb_hydra_engine_cpu.CACHE_SETS=$(CSETS) \
+	  -o $(SIMTMP)/hydra_cpu_rts $(SIXFOLD_CACHED_RTL) sys/tb/timescale_1ns.v $(SRAM_V) sys/rtl/hydra_cpu_sram.sv \
+	  sys/rtl/hydra_engine_cpu.sv sys/tb/tb_hydra_engine_cpu.sv 2>&1 | { grep -v -e 'sorry: constant selects' -e 'unique0 qualities' || true; }
+	@n=0; while read -r p; do for b in rt rtc rts; do \
+	  $(SIM) --tail 1 --show '^PASS' -- vvp -n $(SIMTMP)/hydra_cpu_$$b +dir=$(SIMTMP)/cpuvec_rt/$$p > $(SIMTMP)/rt_one.log 2>&1 || { cat $(SIMTMP)/rt_one.log; echo "FAIL cpu-riscv-tests: $$p on build $$b"; exit 1; }; \
+	  n=$$((n+1)); done; done < $(SIMTMP)/cpuvec_rt/programs.txt; \
+	  echo "PASS cpu-riscv-tests: $$(wc -l < $(SIMTMP)/cpuvec_rt/programs.txt) official riscv-tests, each passing in Sixfold's model (TOHOST 1), give the model's registers, TOHOST and cycle count on the flat, cached and SkyWater 130 SRAM builds ($$n runs)"
+
 cpu-sram:                     ## the CPU on SkyWater 130 SRAM macros (MEM=65536 or 16384): every program vs the cached model
 	@test -f $(SIXFOLD)/src/Riscv64.sv || { echo "FAIL cpu-sram: $(SIXFOLD) missing"; exit 1; }
 	@test -n "$(SRAM_V)" || { echo "FAIL cpu-sram: the sky130 SRAM macro model is not under PDK_ROOT=$(PDK_ROOT)"; exit 1; }
@@ -412,7 +453,7 @@ cpu-sram:                     ## the CPU on SkyWater 130 SRAM macros (MEM=65536 
 	  sys/rtl/hydra_engine_cpu.sv sys/tb/tb_hydra_engine_cpu.sv 2>&1 | { grep -v -e 'sorry: constant selects' || true; }
 	$(SIM) --tail 2 -- vvp -n $(SIMTMP)/hydra_cpu_s +dir=$(SIMTMP)/cpuvec_s/05_fibonacci +neg
 	@n=0; while read -r p; do \
-	  RUNSIM_TIMEOUT=2400 $(SIM) --tail 1 --show '^PASS' -- vvp -n $(SIMTMP)/hydra_cpu_s +dir=$(SIMTMP)/cpuvec_s/$$p || exit 1; \
+	  RUNSIM_TIMEOUT=7200 $(SIM) --tail 1 --show '^PASS' -- vvp -n $(SIMTMP)/hydra_cpu_s +dir=$(SIMTMP)/cpuvec_s/$$p || exit 1; \
 	  n=$$((n+1)); done < $(SIMTMP)/cpuvec_s/programs.txt; \
 	  echo "PASS cpu-sram: $$n Sixfold programs on $$(($(MEM)/2048)) SkyWater 130 SRAM macros ($(MEM) bytes) and $(CSETS)-set caches give Sixfold's model's registers, TOHOST and cycle count"
 
@@ -505,7 +546,7 @@ cpu:                          ## the Sixfold CPU in its HYDRA wrapper: every pro
 	  { grep -v -e 'sorry: constant selects' || true; }
 	$(SIM) --tail 2 -- vvp -n $(SIMTMP)/hydra_cpu +dir=$(SIMTMP)/cpuvec/05_fibonacci +neg
 	@n=0; while read -r p; do \
-	  RUNSIM_TIMEOUT=2400 $(SIM) --tail 1 --show '^PASS' -- vvp -n $(SIMTMP)/hydra_cpu +dir=$(SIMTMP)/cpuvec/$$p || exit 1; \
+	  RUNSIM_TIMEOUT=7200 $(SIM) --tail 1 --show '^PASS' -- vvp -n $(SIMTMP)/hydra_cpu +dir=$(SIMTMP)/cpuvec/$$p || exit 1; \
 	  n=$$((n+1)); done < $(SIMTMP)/cpuvec/programs.txt; \
 	  echo "PASS cpu: $$n Sixfold programs give the model's registers, TOHOST and cycle count; refusals, limit and ownership checked"
 

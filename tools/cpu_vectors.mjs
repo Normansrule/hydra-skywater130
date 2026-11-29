@@ -23,7 +23,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
 
-const [root, outDir, ...extra] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+// --images=DIR: raw images DIR/*.bin (objcopy -O binary of an ELF linked at the reset vector 0x2000), as Sixfold's
+// tools/test.mjs --images loads them: the official riscv-tests that Sixfold's make riscv-tests builds (make cpu-riscv-tests)
+const imagesDir = (argv.find((a) => a.startsWith('--images=')) || '').slice(9);
+const [root, outDir, ...extra] = argv.filter((a) => !a.startsWith('--images='));
 if (!root || !outDir) { console.error('usage: cpu_vectors.mjs <sixfold checkout> <out dir> [program dir...]'); process.exit(2); }
 const asm = await import(url.pathToFileURL(path.resolve(root, 'model/asm.js')));
 const core = await import(url.pathToFileURL(path.resolve(root, 'model/core.js')));
@@ -32,11 +36,20 @@ fs.mkdirSync(outDir, { recursive: true });
 const kept = [];
 const dirs = [path.join(root, 'programs'), ...extra];
 // an extra argument may also be one .s file (make cpu-fence runs Sixfold's tests/fence_i.s on its own)
-const sources = dirs.flatMap((d) => d.endsWith('.s') ? [[path.dirname(d), path.basename(d)]]
-  : fs.readdirSync(d).filter((n) => n.endsWith('.s')).sort().map((f) => [d, f]));
+const sources = imagesDir
+  ? fs.readdirSync(imagesDir).filter((n) => n.endsWith('.bin')).sort().map((f) => [imagesDir, f])
+  : dirs.flatMap((d) => d.endsWith('.s') ? [[path.dirname(d), path.basename(d)]]
+    : fs.readdirSync(d).filter((n) => n.endsWith('.s')).sort().map((f) => [d, f]));
+// a raw image exactly as Sixfold's tools/test.mjs rawImage() builds one
+function rawImage(bin) {
+  if (core.RESET_PC + bin.length > 65536) throw new Error(`image of ${bin.length} bytes does not fit in 64 KiB`);
+  const bytes = new Uint8Array(65536); bytes.set(bin, core.RESET_PC);
+  return { bytes, used: [core.RESET_PC, core.RESET_PC + bin.length], listing: [] };
+}
+let failedInModel = 0;
 for (const [d, f] of sources) {
-  const name = f.replace(/\.s$/, '');
-  const img = asm.assemble(fs.readFileSync(path.join(d, f), 'utf8'));
+  const name = f.replace(/\.(s|bin)$/, '');
+  const img = f.endsWith('.bin') ? rawImage(fs.readFileSync(path.join(d, f))) : asm.assemble(fs.readFileSync(path.join(d, f), 'utf8'));
   const cfg = { ...core.CONFIGS.performance, caches: false };
   const c = new core.Core(img, cfg);
   while (!c.halted && c.cycle < 2e6) c.step();
@@ -50,6 +63,9 @@ for (const [d, f] of sources) {
   fs.writeFileSync(path.join(o, 'leds.txt'), (c.leds >>> 0).toString(16) + '\n');
   fs.writeFileSync(path.join(o, 'regs.txt'), c.regs.map((r) => (BigInt.asUintN(64, BigInt(r))).toString(16).padStart(16, '0')).join('\n') + '\n');
   const tohost = c.csr.tohost;
+  // a riscv-test reports its own result: TOHOST 1 passes, (n << 1) | 1 is test case n failing. The model must pass it
+  // before the RTL is compared with it, or a wrong model and a wrong wrapper could agree
+  if (imagesDir && BigInt(tohost ?? 0) !== 1n) { console.log(`FAIL ${name}: Sixfold's model reports TOHOST 0x${BigInt(tohost ?? 0).toString(16)}`); failedInModel++; }
   // the same program with Sixfold's caches on (the wrapper's CACHED build)
   const cc = new core.Core(img, { ...core.CONFIGS.performance, caches: true, missLatency: 10 });
   while (!cc.halted && cc.cycle < 4e6) cc.step();
@@ -65,4 +81,5 @@ for (const [d, f] of sources) {
   kept.push(name);
 }
 fs.writeFileSync(path.join(outDir, 'programs.txt'), kept.join('\n') + '\n');
+if (failedInModel) { console.log(`cpu_vectors: ${failedInModel} riscv-tests fail in Sixfold's model`); process.exit(1); }
 console.log(`cpu_vectors: ${kept.length} programs`);
