@@ -35,6 +35,11 @@ module hydra_fpga_tt_jtag_harness #(
   logic       jb_rx_v, jb_tx_v, jb_tx_full;
   logic [7:0] jb_rx_d, jb_tx_d;
   logic       tdo_oe;
+  // outputs this image does not use, named so lint sees every pin connected
+  logic        nc_mem_we;
+  logic [1:0]  nc_mem_bank;
+  logic [15:0] nc_mem_addr, nc_mem_raddr;
+  logic [31:0] nc_mem_wdata;
 
   hydra_fpga_jtag_host u_jtag (
     .tck(jtag_tck), .tms(jtag_tms), .tdi(jtag_tdi), .tdo(jtag_tdo), .tdo_oe(tdo_oe),
@@ -47,8 +52,9 @@ module hydra_fpga_tt_jtag_harness #(
     .clk(clk), .rst_n(rst_n), .uart_rx_i(uart_rx_i), .uart_tx_o(uart_tx_o),
     .ui_in(ui_in), .uo_out(uo_out), .uio_out(uio_out),
     .tile_rst_n(tile_rst_n),
-    // the tile has no operand memory: the port is left unconnected
-    .mem_we(), .mem_bank(), .mem_addr(), .mem_wdata(), .mem_raddr(),
+    // this image has no operand memory port: the bridge's memory outputs go nowhere
+    .mem_we(nc_mem_we), .mem_bank(nc_mem_bank), .mem_addr(nc_mem_addr), .mem_wdata(nc_mem_wdata),
+    .mem_raddr(nc_mem_raddr),
     .mem_rdata(32'h0), .mem_refused(1'b0),
     .jb_rx_v(jb_rx_v), .jb_rx_d(jb_rx_d),
     .jb_tx_v(jb_tx_v), .jb_tx_d(jb_tx_d), .jb_tx_full(jb_tx_full),
@@ -61,7 +67,7 @@ module hydra_fpga_tt_jtag_harness #(
   assign uo_mirror  = uo_out;
   assign uio_mirror = uio_out;
   // TDO is driven continuously: the Pmod cable is point to point
-  wire _unused = &{uio_oe, tdo_oe, 1'b0};
+  wire _unused = &{uio_oe, tdo_oe, nc_mem_we, nc_mem_bank, nc_mem_addr, nc_mem_wdata, nc_mem_raddr, 1'b0};
 endmodule
 
 `default_nettype wire

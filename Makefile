@@ -780,8 +780,12 @@ systile-tpu:                  ## the dispatcher scheduling the REAL array
 	iverilog -g2012 -o $(SIMTMP)/hydra_systile_tpu $(SIMTMP)/hydra_systile_tpu.v
 	$(SIM) --tail 4 -- vvp -n $(SIMTMP)/hydra_systile_tpu
 
-lint:                         ## Verilator -Wall: the tile netlist and the OpenFrame chip, zero warnings
+lint-fpga:                    ## Verilator -Wall on every FPGA image (plans/*.yaml), waivers in tools/lint/waivers_fpga.vlt
+	python3 tools/lint/lint_fpga.py
+
+lint:                         ## Verilator -Wall: the tile netlist, the OpenFrame chip and every FPGA image, zero warnings
 	SIMTMP=$(SIMTMP) ./tools/lint/lint.sh
+	python3 tools/lint/lint_fpga.py
 
 secure-boot:                  ## the CPU's secure boot: tampered image refused, real image verified, digests vs hashlib
 	@mkdir -p $(SIMTMP)/sboot

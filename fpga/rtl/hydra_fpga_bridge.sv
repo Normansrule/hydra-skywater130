@@ -253,7 +253,7 @@ module hydra_fpga_bridge #(
 
         // Both memory commands collect their remaining bytes here.
         S_MEM_ARG: if (rx_v) begin
-          buf_q[arg_base + idx] <= rx_d;
+          buf_q[5'(arg_base + idx)] <= rx_d;   // < 32: the bytes of one command
           if (idx + 6'd1 == n) begin
             idx <= '0;
             st  <= (cmd == 8'h4D) ? S_MEM_WR : S_MEM_RD;
@@ -298,7 +298,7 @@ module hydra_fpga_bridge #(
           end
 
         S_DATA: if (rx_v) begin
-          buf_q[idx] <= rx_d;
+          buf_q[idx[4:0]] <= rx_d;
           if (idx + 6'd1 == n) begin idx <= '0; st <= S_CS_LO; end
           else idx <= idx + 6'd1;
         end
@@ -335,7 +335,7 @@ module hydra_fpga_bridge #(
         S_BIT_SET: begin                 // COPI valid, SCK low
           if (wait_q != 0) wait_q <= wait_q - 16'd1;
           else begin
-            buf_q[idx] <= {buf_q[idx][6:0], uo_out[0]};   // sample CIPO, shift
+            buf_q[idx[4:0]] <= {buf_q[idx[4:0]][6:0], uo_out[0]};   // sample CIPO, shift
             sck    <= 1'b1;
             wait_q <= 16'(HALF);
             st     <= S_BIT_HI;
@@ -349,12 +349,12 @@ module hydra_fpga_bridge #(
             wait_q <= 16'(HALF);
             if (bitn != 0) begin
               bitn <= bitn - 3'd1;
-              copi <= buf_q[idx][7];     // already shifted: next bit is MSB
+              copi <= buf_q[idx[4:0]][7];     // already shifted: next bit is MSB
               st   <= S_BIT_SET;
             end else if (idx + 6'd1 != n) begin
               bitn <= 3'd7;
               idx  <= idx + 6'd1;
-              copi <= buf_q[idx + 6'd1][7];
+              copi <= buf_q[5'(idx + 6'd1)][7];
               st   <= S_BIT_SET;
             end else begin
               st <= S_CS_HI;

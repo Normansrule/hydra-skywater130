@@ -214,7 +214,7 @@ module hydra_fpga_selftest #(
     if (p == 5'd0) return "S";
     if (p == 5'd1) return "W";
     if (p == 5'd2) return " ";
-    if (p >= 5'd3 && p <= 5'd10) return snap[p - 5'd3] ? "1" : "0";
+    if (p >= 5'd3 && p <= 5'd10) return snap[3'(p - 5'd3)] ? "1" : "0";
     if (p == 5'd11) return 8'h0D;
     return 8'h0A;
   endfunction

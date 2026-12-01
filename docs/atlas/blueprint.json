@@ -180,7 +180,7 @@
    },
    {
     "file": "sys/rtl/hydra_sys_tile.sv",
-    "sha256": "bb9679baf35b7693"
+    "sha256": "967b1077335d39b6"
    },
    {
     "file": "sky130/rtl/hydra_openframe_top.sv",
@@ -294,9 +294,9 @@
    {
     "inst": "u_i2c_gpio",
     "module": "hydra_i2c_gpio",
-    "role": null,
-    "title": null,
-    "role_from": null,
+    "role": "signal",
+    "title": "I2C and GPIO",
+    "role_from": "assigned in atlas_blueprint.py: an I2C target and GPIO port: it moves data between pads and the tile",
     "ports": {
      "bus_addr": {
       "dir": "output",

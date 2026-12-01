@@ -394,6 +394,8 @@ module hydra_sys_tile
       assign sb_busy = 1'b0; assign sb_verified = 1'b0; assign sb_failed = 1'b0;
       assign sb_lock_load = 1'b0; assign sb_lock_debug = 1'b0; assign sb_rd_addr = '0;
       assign sb_digest = '0; assign sb_pcr = '0; assign sb_boots = '0;
+      // without secure boot nothing reads the image length, the golden digest or the boot's read address
+      wire _unused_sboot = &{1'b0, sb_len_q, sb_rd_addr, BOOT_GOLDEN, (SB_MAXW != 0)};
     end
   endgenerate
   wire [511:0] sb_words = {sb_digest, sb_pcr};
@@ -426,6 +428,9 @@ module hydra_sys_tile
       assign cpu_disp_valid = 1'b0; assign cpu_disp_wd = '0; assign cpu_disp_hdr = '0;
       assign cpu_ready = 1'b0; assign cpu_done = 1'b0; assign cpu_done_tag = 4'd0;
       assign cpu_status = 2'd0; assign cpu_tohost = '0; assign cpu_dbg = '0; assign cpu_rdata = '0;
+      // without a CPU its dispatch answers, debug register select and build parameters have no reader
+      wire _unused_cpu = &{1'b0, cpu_disp_taken, cpu_disp_status, cpu_reg_q, (CPU_CACHED != 0), (CPU_SRAM != 0),
+                           (CPU_SRAM_MODEL != 0), (CPU_CACHE_SETS != 0)};
     end
   endgenerate
   logic [31:0] ctl_rdata;
@@ -462,6 +467,8 @@ module hydra_sys_tile
       assign abi_err    = 1'b0;
       assign abi_code   = 4'd0;
       assign abi_err_tag = 8'd0;
+      // ABI version 1 has no eligibility check and no header: the version-2 inputs have no reader
+      wire _unused_v1 = &{1'b0, fe_hdr, healthy_q};
     end
   endgenerate
 

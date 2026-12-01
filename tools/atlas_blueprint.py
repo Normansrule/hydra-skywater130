@@ -136,6 +136,10 @@ def links(blocks):
             for e in sorted(pairs.values(), key=lambda e: (e["from"], e["to"]))]
 
 
+# Blocks on this sheet that the atlas's block list (atlas.yaml) does not name, with the reason for their role.
+EXTRA_ROLES = {"hydra_i2c_gpio": ("signal", "I2C and GPIO", "an I2C target and GPIO port: it moves data between pads and the tile")}
+
+
 def atlas_roles():
     """Module -> (role, label) from docs/atlas/atlas.yaml, the page's own block list."""
     import yaml
@@ -187,7 +191,8 @@ def extract(design, srcs):
             if m in roles:
                 found.setdefault(roles[m][0], []).append(m)
         if not found:
-            return None, None, None
+            extra = EXTRA_ROLES.get(b["module"])
+            return (extra[0], extra[1], "assigned in atlas_blueprint.py: " + extra[2]) if extra else (None, None, None)
         r = max(sorted(found), key=lambda k: len(found[k]))
         return r, None, "contains " + ", ".join(sorted(set(found[r]))[:4])
     strip = lambda bl: [{"inst": b["inst"], "module": short(b["type"]) if b["type"].startswith("$paramod") and "\\" in b["type"] else b["module"],
@@ -547,9 +552,9 @@ def block(x, y, w, h, b):
             f'<path d="M{x:.1f} {y + 24:.1f}H{x + w:.1f}" stroke="{col or BP["ink"]}" stroke-width=".7"/>'
             f'<text x="{x + 8:.1f}" y="{y + 16:.1f}" fill="{ink}" font-size="12" font-weight="700">{esc(label(b["inst"]))}</text>'
             f'<text x="{x + 8:.1f}" y="{y + 40:.1f}" fill="{BP["ink"]}" font-size="10">{esc(sub[:24])}</text>'
-            f'<text x="{x + 8:.1f}" y="{y + 56:.1f}" fill="{BP["ink2"]}" font-size="10">'
-            f'{esc((b["module"][:14] + " · ") if b.get("title") else "")}{len(b["ports"])} ports</text>'
-            f'<text x="{x + 8:.1f}" y="{y + 74:.1f}" fill="{BP["ink2"]}" font-size="10">in {ins} b · out {outs} b</text></g>')
+            + (f'<text x="{x + 8:.1f}" y="{y + 56:.1f}" fill="{BP["ink2"]}" font-size="10">{esc(b["module"][:24])}</text>' if b.get("title") else "")
+            + f'<text x="{x + 8:.1f}" y="{y + (88 if b.get("title") else 72):.1f}" fill="{BP["ink2"]}" font-size="10">{len(b["ports"])} ports</text>'
+            f'<text x="{x + 8:.1f}" y="{y + (74 if b.get("title") else 56):.1f}" fill="{BP["ink2"]}" font-size="10">in {ins} b · out {outs} b</text></g>')
 
 
 def dim_h(x0, x1, y, text):

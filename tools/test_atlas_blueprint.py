@@ -261,6 +261,8 @@ def test_roles_come_from_the_atlas_block_list():
     for b in CHIP["blocks"] + TILE["blocks"]:
         if b["role_from"] == "own module":
             assert roles[b["module"]] == b["role"], b
+        elif b["role"] and b["role_from"].startswith("assigned in atlas_blueprint.py: "):
+            assert b["module"] not in roles, "a module atlas.yaml names must take atlas.yaml's role"
         elif b["role"]:
             assert b["role_from"].startswith("contains ")
             inner = b["role_from"][len("contains "):].split(", ")
@@ -279,3 +281,16 @@ def test_every_role_on_the_sheet_is_in_the_key():
     for b in CHIP["blocks"] + TILE["blocks"]:
         if b["role"]:
             assert f">{b['role']}: " in SVG
+
+
+
+def test_every_block_has_a_role_colour():
+    for b in CHIP["blocks"] + TILE["blocks"]:
+        if b["inst"] != CHIP["system_tile"]:
+            assert b["role"], b["inst"]
+
+
+def test_module_names_are_shown_in_full():
+    for b in CHIP["blocks"] + TILE["blocks"]:
+        if b["inst"] != CHIP["system_tile"]:
+            assert f">{b['module']}<" in SVG, b["module"]

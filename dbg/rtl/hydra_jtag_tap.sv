@@ -115,7 +115,8 @@ module hydra_jtag_tap #(
   // ---- instruction register -----------------------------------------------
   localparam logic [IRW-1:0] INST_IDCODE = IRW'('h1);
   localparam logic [IRW-1:0] INST_USER   = IRW'('h8);
-  localparam logic [IRW-1:0] INST_BYPASS = {IRW{1'b1}};
+  // BYPASS (all ones, as IEEE 1149.1 requires) needs no decode: every code other than IDCODE and USER selects
+  // the one-bit bypass register below.
 
   logic [IRW-1:0] ir_shift;
 
@@ -175,7 +176,13 @@ module hydra_jtag_tap #(
     tdo_oe <= shifting;
   end
 
-  assign in_reset = (st == TEST_LOGIC_RESET);
+  // in_reset drives the TCK-domain reset of the JTAG bridge (hydra_fpga_jtag_host.sv: trst_n = !in_reset), an
+  // ASYNCHRONOUS reset. Decoding the 4-bit state combinationally could glitch low-then-high while several state
+  // bits change at once (RUN_TEST_IDLE 0001 -> SELECT_DR 0010 passes 0000 = TEST_LOGIC_RESET for a moment) and
+  // reset the bridge mid-transfer. So it comes straight from a flip-flop: loaded from the next state at the same
+  // edge as st, it equals (st == TEST_LOGIC_RESET) from the first clock on, with no glitch (v72; found by
+  // the SYNCASYNCNET lint rule in make lint-fpga).
+  always_ff @(posedge tck) in_reset <= (nxt == TEST_LOGIC_RESET);
 
 `ifdef FORMAL
   // THE property that makes the reset pin unnecessary: five TCKs with TMS
@@ -200,6 +207,10 @@ module hydra_jtag_tap #(
 
   always_ff @(posedge tck)
     if (past_valid && $past(st) == TEST_LOGIC_RESET) assert (ir == INST_IDCODE);
+
+  // The registered reset output is the state decode it replaces, from the first clock on.
+  always_ff @(posedge tck)
+    if (past_valid) assert (in_reset == (st == TEST_LOGIC_RESET));
 
   // The escape hatch is reachable, and reset really does select the
   // identification code -- so these proofs are not vacuous.

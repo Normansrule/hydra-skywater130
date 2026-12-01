@@ -34,6 +34,10 @@ module hydra_fpga_mem_harness #(
   logic        mem_refused;
   logic [31:0] checksum, simd_checksum;
   logic [15:0] tiles, simd_jobs;
+  logic        nc_jb_tx_v;
+  logic [7:0]  nc_jb_tx_d;
+  logic [15:0] nc_cpu_gpio_out;
+  logic        nc_cpu_uart_tx;
 
   hydra_fpga_bridge #(.CLKS_PER_BIT(CLKS_PER_BIT), .HALF(HALF),
                       .DEFAULT_REG(1'b1), .HAS_MEM(1'b1)) u_bridge (
@@ -44,7 +48,7 @@ module hydra_fpga_mem_harness #(
     .mem_wdata(mem_wdata), .mem_raddr(mem_raddr), .mem_rdata(mem_rdata),
     .mem_refused(mem_refused),
     // no JTAG host on this image
-    .jb_rx_v(1'b0), .jb_rx_d(8'h00), .jb_tx_v(), .jb_tx_d(), .jb_tx_full(1'b0),
+    .jb_rx_v(1'b0), .jb_rx_d(8'h00), .jb_tx_v(nc_jb_tx_v), .jb_tx_d(nc_jb_tx_d), .jb_tx_full(1'b0),
     .reg_mode_o(reg_mode_o));
 
   always_comb begin
@@ -60,12 +64,13 @@ module hydra_fpga_mem_harness #(
     .mem_we(mem_we), .mem_bank(mem_bank), .mem_addr(mem_addr),
     .mem_wdata(mem_wdata), .mem_raddr(mem_raddr), .mem_rdata(mem_rdata),
     .mem_refused(mem_refused),
-    .cpu_uart_tx(), .cpu_gpio_out(), .cpu_gpio_in(16'd0));
+    .cpu_uart_tx(nc_cpu_uart_tx), .cpu_gpio_out(nc_cpu_gpio_out), .cpu_gpio_in(16'd0));
 
   // Switches up: how many tiles the array has completed, on the lights.
   assign uo_mirror  = (profile == 2'b11) ? tiles[7:0] : uo_out;
   assign uio_mirror = uio_out;
-  wire _unused = &{uio_oe, checksum, simd_checksum, simd_jobs, 1'b0};
+  wire _unused = &{uio_oe, checksum, simd_checksum, simd_jobs, tiles[15:8], nc_jb_tx_v, nc_jb_tx_d,
+                   nc_cpu_uart_tx, nc_cpu_gpio_out, 1'b0};
 endmodule
 
 `default_nettype wire

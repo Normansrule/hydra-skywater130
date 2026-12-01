@@ -107,7 +107,7 @@ module hydra_fpga_jtag_host #(
 
       if (push) begin q[wp] <= jb_tx_d; wp <= wp + 1'b1; end
       if (pop)  rp <= rp + 1'b1;
-      cnt <= cnt + (push ? 1'b1 : 1'b0) - (pop ? 1'b1 : 1'b0);
+      cnt <= cnt + ($clog2(DEPTH)+1)'(push) - ($clog2(DEPTH)+1)'(pop);
 
       // hydra_jtag_bridge samples reg_rdata one clock after reg_re
       if (reg_re) begin
