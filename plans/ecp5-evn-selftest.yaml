@@ -9,7 +9,8 @@ core:    hydra_fpga_selftest
 module:  hydra_ecp5_evn_selftest
 board:   ecp5-evn
 sources:
-  - fpga/rtl/hydra_fpga_uart.sv
+  - fpga/rtl/hydra_fpga_uart_rx.sv
+  - fpga/rtl/hydra_fpga_uart_tx.sv
   - fpga/rtl/hydra_fpga_selftest.sv
 sys_hz: 12000000
 baud:   115200

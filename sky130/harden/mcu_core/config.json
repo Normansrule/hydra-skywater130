@@ -11,8 +11,8 @@
   "DIE_AREA": [
     0,
     0,
-    3200,
-    3200
+    3000,
+    4200
   ],
   "VDD_NETS": [
     "vccd1"
@@ -117,7 +117,9 @@
     "sky130_fd_sc_hd__dlygate4sd*",
     "sky130_fd_sc_hd__dlymetal6s*",
     "sky130_fd_sc_hd__buf_1",
-    "sky130_fd_sc_hd__clkbuf_1"
+    "sky130_fd_sc_hd__clkbuf_1",
+    "sky130_fd_sc_hd__buf_2",
+    "sky130_fd_sc_hd__clkbuf_2"
   ],
   "//buffers": "pnr5 (2026-11-09): one change, the tile's realbuf2 exclusions. pnr4's slowest path at max_ss_100C_1v60 (-13.372 ns at 70 ns) ran through 36 delay cells (35 clkdlybuf4s25_1 built as fanout buffers), 41.77 ns of it.",
   "//pnr4": "pnr4 result (70 ns, 2026-11-09): routed, DRT 0; LVS 0; XOR 0; illegal overlap 0; setup max_ss -13.372 ns (TNS -8,321), typical +11.223 ns, max_ff +13.911 ns; hold max_ff -0.055 ns; antenna 6 nets; Magic DRC with abstract macros 5,023 (nwell.4); slew 55,801 at max_ss, cap 1,524, fanout 500. Slowest path: 36 delay cells, 41.77 ns of it. Not signed off.",
@@ -141,5 +143,11 @@
   "DESIGN_REPAIR_MAX_WIRE_LENGTH": 500,
   "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 500,
   "RUN_POST_GRT_DESIGN_REPAIR": true,
-  "//pnr9": "pnr9 (2026-11-15): the slew, capacitance and fanout warnings, all at once because each run takes 6 hours: pnr7 left 36,436 slew, 1,253 capacitance and 1,035 fanout warnings at max_ss on 4,561 nets, the worst driving 24-28 loads through buf_12 wire buffers across the die (tools/slew_report.py). Changes: MAX_FANOUT_CONSTRAINT 10 -> 6; repair at the slow, typical and fast corners (RSZ_CORNERS), not the typical alone; buffering of wires longer than 500 um before and after global routing (DESIGN_REPAIR_MAX_WIRE_LENGTH, GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH, RUN_POST_GRT_DESIGN_REPAIR). Same RTL as pnr8 (v67/v68)."
+  "//pnr9": "pnr9 (2026-11-15): the slew, capacitance and fanout warnings, all at once because each run takes 6 hours: pnr7 left 36,436 slew, 1,253 capacitance and 1,035 fanout warnings at max_ss on 4,561 nets, the worst driving 24-28 loads through buf_12 wire buffers across the die (tools/slew_report.py). Changes: MAX_FANOUT_CONSTRAINT 10 -> 6; repair at the slow, typical and fast corners (RSZ_CORNERS), not the typical alone; buffering of wires longer than 500 um before and after global routing (DESIGN_REPAIR_MAX_WIRE_LENGTH, GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH, RUN_POST_GRT_DESIGN_REPAIR). Same RTL as pnr8 (v67/v68). RESULT (2026-11-16): the whole flow passed (exit 0) on the v67/v68 RTL: routing 0, LVS 0, XOR 0, antenna 0, Magic DRC 0; setup +4.255 ns, hold +0.075 ns worst; slew 36,436 -> 12,397, cap 1,253 -> 167 at max_ss; fanout 4,529 against the new limit of 6; most remaining slew on buf_2 fanout buffers driving 12-15 loads and on mux2_1 gates.",
+  "//pnr10": "pnr10 (2026-11-16): one change, buf_2 and clkbuf_2 excluded as well (the tile's strongbuf4), for pnr9's buf_2 fanout buffers. RESULT (2026-11-17): the whole flow passed (exit 0): routing 0, LVS 0, antenna 0, Magic DRC 0; setup +4.235 ns, hold +0.095 ns worst; slew 12,397 -> 4,063, cap 167 -> 152, fanout 4,529 -> 4,307 at max_ss; utilisation 48.6%.",
+  "//pnr11": "pnr11 (2026-11-17): one change, the slew repair margin 20 -> 30% (the tile's margin30, which took it 102 -> 59). First try (2026-11-17) stopped in global routing with a total overflow of 1 (one vertical gcell, GRT-0116, 50 overflow iterations); retried with GRT_OVERFLOW_ITERS 50 -> 150 so the router keeps ripping up and rerouting until that gcell clears. The retry with 150 iterations (2026-11-18) left the same single overflow, one met2 vertical gcell (met2 48.5% used overall), so it is a local hotspot, not a lack of effort. Third try: resumed from the step before global routing (same placement and CTS) with GRT_ADJUSTMENT 0.3 -> 0.25, so the global router may use 5% more of each layer's tracks; detailed routing still has to finish with 0 DRC, which is the real check. RESULT of the third try (2026-11-18): global routing 0 overflow; post-route design repair then stopped with RSZ-0090: the SRAM library (sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib) sets max_transition 0.04 ns on addr0, addr1 and wmask0, and the best a PDK driver reaches is 0.043 ns at 0.01 pF. Not finished.",
+  "GRT_OVERFLOW_ITERS": 150,
+  "//pnr12": "pnr12 (2026-11-18): the clock tree, one cause. pnr10's sign-off report has its worst slew on clock nets and the diodes on them (SRAM clk0 3.46 ns against 0.75 at max_ss, clkbuf_regs_0_clk/A 3.49 ns, even 2.7 ns at max_ff) and every capacitance warning on clock buffers (clkbuf_leaf_3_clk -0.46 pF); design repair never touches clock nets. Changes: CTS builds to half the design's transition limit and 0.15 pF (CTS_MAX_SLEW 0.375, CTS_MAX_CAP 0.15), buffers clock wires longer than 400 um (CTS_CLK_MAX_WIRE_LENGTH, was 0 = off) and uses clkbuf_4 or stronger (clkbuf_2 out, clkbuf_16 in). Resumed from pnr11's detailed placement (same placement, margin 30%, GRT_ADJUSTMENT 0.25). First try (2026-11-18, from pnr11's placement) stopped in post-route repair with the same RSZ-0090 as pnr11, so the margin-30% placement is what leads repair onto the SRAM address nets: that library is characterised only up to 0.04 ns input transition (index_1 0.00125, 0.005, 0.04; flat setup 0.103 ns) and its max_transition is that table edge, not a silicon limit, and no sky130 driver reaches it. Second try: from scratch on pnr10's settings (margin 20%, GRT_ADJUSTMENT 0.3, both of which passed post-route repair) with only the clock-tree change. RESULT of the second try (2026-11-18): global routing failed with 2,757 overflows (met2 1,401, met1 933, met3 348): building the clock tree to half the transition limit with wires buffered every 400 um added more clock buffers and double-spaced clock wires than the routing could take. Not finished.",
+  "//pnr13": "pnr13 (2026-11-18): the clock tree again, less aggressive: CTS builds to the design's own limits (CTS_MAX_SLEW 0.5 ns under the 0.75 ns check, CTS_MAX_CAP 0.2 pF = MAX_CAPACITANCE_CONSTRAINT), buffers clock wires only beyond 800 um, clkbuf_4 or stronger. Resumed from pnr12's detailed placement (pnr10's placement settings), so only the clock tree and what follows it change. RESULT (2026-11-19): global routing failed again, 449 overflows; every clock tree stronger than the default crowds routing on this 3.2 mm die. Not finished. The clock settings are taken back out for pnr14.",
+  "//pnr14": "pnr14 (2026-11-19): one change, the die 3200 x 3200 -> 3000 x 4200 um. tools/shuttle_check.py found the 3200 um block wider than OpenFrame's user area (openframe_project_wrapper.def DIEAREA 3166.63 x 4766.63 um), so it could not be placed in the wrapper at all. 3000 um leaves 83 um each side for the wrapper's routing and power; the extra height (12.6 mm2, was 10.24) gives routing room the clock tree needs. Same macro placement (they end at x 1803, y 2457), pnr10's other settings."
 }

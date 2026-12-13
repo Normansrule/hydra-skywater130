@@ -40,8 +40,51 @@
  * Extra registers, which the model does not have (it reads 0 there):
  *   0x1000_0080 UART_DIV     RW  clocks per bit, 16 bits
  *   0x1000_0088 UART_STATUS  R   [0] busy, [1] queue full, [15:8] dropped
- * A program that must not lose bytes polls UART_STATUS[1]. Every other
- * device address reads 0, as Sixfold's scratchpad does.
+ *   0x1000_0090 UART_RX      R   [7:0] the oldest received byte, [8] a byte
+ *                                is waiting, [9] the queue is full,
+ *                                [23:16] bytes lost to a full queue,
+ *                                [31:24] frames with a bad stop bit
+ *                            W   any store: drop the oldest byte
+ *   0x1000_0098 IRQ_ENABLE   RW  [0] receive, [1] transmitter idle; reads
+ *                                [9:8] the same two conditions, unmasked
+ * A program that must not lose bytes polls UART_STATUS[1].
+ * The receiver (v73) reads gpio_in[RX_BIT] (GPIO 1 on the chip, beside the
+ * transmitter on GPIO 0) through the BUTTONS synchroniser: 8 data bits, no
+ * parity, 1 stop bit, at the transmitter's UART_DIV. It confirms the start
+ * bit half a bit in, samples each bit at its middle and queues RX_FIFO
+ * bytes. After a bad stop bit it waits for the line to go high again, so a
+ * break (the line held low) counts once and queues nothing. Reading UART_RX has no side effect (a load the pipeline repeats
+ * reads the same value); a store pops. EXTERNAL_INTERRUPT_LINE is the OR of
+ * the enabled conditions: it stays high while a byte waits, so a handler
+ * pops until UART_RX[8] reads 0. IRQ_ENABLE clears when a job starts.
+ *   0x1000_00A0 SPI_CTRL     RW  [0] enable: the controller takes four LEDS
+ *                                bits, [1] CS (the pin's level, so 0
+ *                                selects), [15:8] clocks per half SCK
+ *                                period (0 and 1 act as 1; 4 after reset)
+ *   0x1000_00A8 SPI_DATA     W   a store sends [7:0] and receives a byte
+ *                                (ignored while busy)
+ *                            R   [7:0] the last byte received, [8] busy
+ * The SPI controller (v73) is mode 0 (SCK idles low, both sides sample on
+ * the rising edge), most significant bit first, one byte per store. While
+ * enabled it drives gpio_out[SPI_SCK], [SPI_MOSI] and [SPI_CS] (GPIO 2, 3
+ * and 5 on the chip) in place of the LEDS bits and reads MISO from
+ * gpio_in[SPI_MISO] (GPIO 4) through the BUTTONS synchroniser, so MISO is
+ * read two clocks late: a target that changes MISO on the falling edge is
+ * read correctly with 3 or more clocks per half period.
+ * Disabled, the three pins are LEDS bits again: a program that keeps a
+ * target deselected sets LEDS[SPI_CS] to 1 before it disables the controller.
+ *   0x1000_00B0 PWM_CTRL     RW  [0] channel 0 on, [1] channel 1 on
+ *   0x1000_00B8 PWM_PERIOD   RW  [15:0] clocks per period (0 acts as 1)
+ *   0x1000_00C0 PWM_DUTY     RW  [15:0] channel 0, [31:16] channel 1: clocks
+ *                                high per period (at least the period:
+ *                                always high; 0: always low)
+ * The two PWM channels (v73) share one counter, 0 to PERIOD-1, and drive
+ * gpio_out[PWM0] and [PWM1] (GPIO 6 and 7) high while the counter is below
+ * their duty, in place of the LEDS bits. A new duty or period takes effect
+ * when the counter next wraps, so no period is cut short. Every other
+ * device address reads 0, as Sixfold's scratchpad does. The device window is
+ * the 4 KiB at 0x1000_0000 (DEVICE WINDOW below): stores there never reach
+ * memory.
  *
  * REFUSED, before the core starts (job_status = 1): no program word
  * written since reset; an entry address that is not word aligned or lies
@@ -71,7 +114,18 @@ module hydra_engine_cpu #(
   // the console UART: clocks per bit after reset, and the queue depth (a
   // power of two)
   parameter int unsigned UART_DIV  = 16,
-  parameter int unsigned UART_FIFO = 16
+  parameter int unsigned UART_FIFO = 16,
+  // the receiver (v73): the gpio_in bit it reads and its queue depth (a power of two)
+  parameter int unsigned RX_BIT    = 1,
+  parameter int unsigned RX_FIFO   = 4,
+  // the SPI controller (v73): the gpio_out bits it drives and the gpio_in bit it reads
+  parameter int unsigned SPI_SCK   = 1,
+  parameter int unsigned SPI_MOSI  = 2,
+  parameter int unsigned SPI_CS    = 4,
+  parameter int unsigned SPI_MISO  = 4,
+  // the PWM channels (v73): the gpio_out bits they drive
+  parameter int unsigned PWM0      = 5,
+  parameter int unsigned PWM1      = 6
 ) (
   input  wire              clk,
   input  wire              rst_n,
@@ -110,17 +164,36 @@ module hydra_engine_cpu #(
   // devices on pins (v67)
   output logic             uart_tx,        // idle high
   output wire              uart_idle,      // queue empty and nothing shifting
-  output logic [15:0]      gpio_out,       // the LEDS register
+  output wire  [15:0]      gpio_out,       // the LEDS register, or the SPI pins while it is enabled
   input  wire  [15:0]      gpio_in         // the BUTTONS register, synchronised here
 );
-  localparam logic [63:0] MMIO_BASE     = 64'h0000_0000_1000_0000;
-  localparam logic [63:0] MMIO_PUTCHAR  = 64'h0000_0000_1000_0000;
-  localparam logic [63:0] MMIO_LEDS     = 64'h0000_0000_1000_0008;
-  localparam logic [63:0] MMIO_BUTTONS  = 64'h0000_0000_1000_0010;
+  // Sixfold's own device addresses, the values of its const_pkg MMIO_*. Named
+  // DEV_* so that they do not hide Sixfold's names, which its files import
+  // into the compilation unit (Verilator VARHIDDEN); make cpu-uart, cpu and
+  // the timer programs run against Sixfold's model, so a value that drifted
+  // from it fails there. The MMIO_* registers below are HYDRA's additions.
+  localparam logic [63:0] DEV_PUTCHAR   = 64'h0000_0000_1000_0000;
+  localparam logic [63:0] DEV_LEDS      = 64'h0000_0000_1000_0008;
+  localparam logic [63:0] DEV_BUTTONS   = 64'h0000_0000_1000_0010;
+  localparam logic [63:0] DEV_MTIME     = 64'h0000_0000_1000_0058;
+  localparam logic [63:0] DEV_MTIMECMP  = 64'h0000_0000_1000_0060;
   localparam logic [63:0] MMIO_UART_DIV = 64'h0000_0000_1000_0080;
   localparam logic [63:0] MMIO_UART_ST  = 64'h0000_0000_1000_0088;
-  localparam logic [63:0] MMIO_MTIME    = 64'h0000_0000_1000_0058;
-  localparam logic [63:0] MMIO_MTIMECMP = 64'h0000_0000_1000_0060;
+  localparam logic [63:0] MMIO_UART_RX  = 64'h0000_0000_1000_0090;
+  localparam logic [63:0] MMIO_IRQ_EN   = 64'h0000_0000_1000_0098;
+  localparam logic [63:0] MMIO_SPI_CTRL = 64'h0000_0000_1000_00A0;
+  localparam logic [63:0] MMIO_SPI_DATA = 64'h0000_0000_1000_00A8;
+  localparam logic [63:0] MMIO_PWM_CTRL = 64'h0000_0000_1000_00B0;
+  localparam logic [63:0] MMIO_PWM_PER  = 64'h0000_0000_1000_00B8;
+  localparam logic [63:0] MMIO_PWM_DUTY = 64'h0000_0000_1000_00C0;
+  // DEVICE WINDOW. Sixfold's device page is the 256 bytes at 0x1000_0000;
+  // HYDRA's registers reach beyond it (the dispatch port at 0x1000_0100), so
+  // the wrapper treats the whole 4 KiB at 0x1000_0000 as devices: a store
+  // there never reaches memory and a load there never reads it. Before v73
+  // only the 256-byte page was excluded, and every dispatch-port store also
+  // wrote the RAM under its low 16 address bits (0x100..0x11F; make
+  // systile-disp, step 4).
+  localparam logic [63:0] DEV_BASE      = 64'h0000_0000_1000_0000;
   // DISPATCH PORT. 64-bit registers in Sixfold's device page:
   //   0x1000_0100 DESC_LO  W  descriptor [63:0]
   //   0x1000_0108 DESC_HI  W  descriptor [127:64]
@@ -170,7 +243,7 @@ module hydra_engine_cpu #(
   wire [31:0] icache_dout_late;
   wire [63:0] dcache_dout_late;
   wire [63:0] mem_dout;
-  wire        is_dev = (dcache_addr[63:8] == MMIO_BASE[63:8]);
+  wire        is_dev = (dcache_addr[63:12] == DEV_BASE[63:12]);
   wire        host_we = ld_we && host_owns;
   wire        core_store_ok = (st == C_RUN) && !HALTED && !is_dev;
 
@@ -181,7 +254,7 @@ module hydra_engine_cpu #(
       mtime <= 64'd0; mtimecmp <= '1;
     end else begin
       mtime <= mtime + 64'd1;
-      if (dcache_addr == MMIO_MTIMECMP)
+      if (dcache_addr == DEV_MTIMECMP)
         for (int b = 0; b < 8; b++) if (dcache_we[b]) mtimecmp[8*b +: 8] <= dcache_din[8*b +: 8];
     end
   end
@@ -217,15 +290,16 @@ module hydra_engine_cpu #(
   logic [3:0]    tx_bits;           // bits still to send
   logic [15:0]   tx_count;
   logic [1:0][15:0] btn_sync;
+  logic [15:0]   leds_q;            // the LEDS register
   wire uq_empty = (uq_wp == uq_rp);
   wire uq_full  = (uq_wp[QW-1:0] == uq_rp[QW-1:0]) && (uq_wp[QW] != uq_rp[QW]);
-  wire put_now  = dev_store && (dcache_addr == MMIO_PUTCHAR) && dcache_we[0];
+  wire put_now  = dev_store && (dcache_addr == DEV_PUTCHAR) && dcache_we[0];
   assign uart_idle = uq_empty && (tx_bits == 4'd0);
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       uq_wp <= '0; uq_rp <= '0; uart_div <= 16'(UART_DIV); uart_dropped <= '0;
       tx_shift <= '1; tx_bits <= '0; tx_count <= '0; uart_tx <= 1'b1;
-      gpio_out <= '0; btn_sync <= '0;
+      leds_q <= '0; btn_sync <= '0;
     end else begin
       btn_sync <= {btn_sync[0], gpio_in};
       if (put_now) begin
@@ -236,9 +310,9 @@ module hydra_engine_cpu #(
         if (dcache_we[0]) uart_div[7:0]  <= dcache_din[7:0];
         if (dcache_we[1]) uart_div[15:8] <= dcache_din[15:8];
       end
-      if (dev_store && dcache_addr == MMIO_LEDS) begin
-        if (dcache_we[0]) gpio_out[7:0]  <= dcache_din[7:0];
-        if (dcache_we[1]) gpio_out[15:8] <= dcache_din[15:8];
+      if (dev_store && dcache_addr == DEV_LEDS) begin
+        if (dcache_we[0]) leds_q[7:0]  <= dcache_din[7:0];
+        if (dcache_we[1]) leds_q[15:8] <= dcache_din[15:8];
       end
       // the transmitter: load a frame when idle, shift one bit per uart_div clocks
       if (tx_bits == 4'd0) begin
@@ -253,15 +327,156 @@ module hydra_engine_cpu #(
     end
   end
 
-  wire [63:0] dev_dout = (dcache_addr == MMIO_MTIME) ? mtime
-                       : (dcache_addr == MMIO_BUTTONS) ? {48'd0, btn_sync[1]}
+  // ---- the console receiver and the external interrupt (v73) ---------------
+  localparam int RW = $clog2(RX_FIFO);
+  logic [7:0]  rq [RX_FIFO];
+  logic [RW:0] rq_wp, rq_rp;
+  logic        rx_on;               // inside a frame
+  logic        rx_brk;              // a bad stop bit: wait for the line to go high
+  logic [3:0]  rx_n;                // 0 start bit, 1..8 data bits, 9 stop bit
+  logic [15:0] rx_cnt;
+  logic [7:0]  rx_sh, rx_lost, rx_bad;
+  logic [1:0]  irq_en;
+  wire rx_pin   = btn_sync[1][RX_BIT];
+  wire rq_empty = (rq_wp == rq_rp);
+  wire rq_full  = (rq_wp[RW-1:0] == rq_rp[RW-1:0]) && (rq_wp[RW] != rq_rp[RW]);
+  wire rx_pop   = dev_store && (dcache_addr == MMIO_UART_RX) && !rq_empty;
+  wire [15:0] rx_span = (rx_n == 4'd0) ? {1'b0, uart_div[15:1]} : uart_div;   // half a bit to the start bit's middle
+  wire [1:0]  irq_pend = {uart_idle, !rq_empty};
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      rq_wp <= '0; rq_rp <= '0; rx_on <= 1'b0; rx_brk <= 1'b0; rx_n <= '0; rx_cnt <= '0;
+      rx_sh <= '0; rx_lost <= '0; rx_bad <= '0; irq_en <= '0;
+    end else begin
+      if (rx_pop) rq_rp <= rq_rp + 1'b1;
+      if (rx_brk) begin
+        if (rx_pin) rx_brk <= 1'b0;
+      end else if (!rx_on) begin
+        if (!rx_pin) begin rx_on <= 1'b1; rx_n <= 4'd0; rx_cnt <= '0; end
+      end else if (rx_cnt + 16'd1 >= rx_span) begin
+        rx_cnt <= '0;
+        if (rx_n == 4'd0) begin
+          if (rx_pin) rx_on <= 1'b0;                  // a glitch, not a start bit
+          else rx_n <= 4'd1;
+        end else if (rx_n != 4'd9) begin
+          rx_sh <= {rx_pin, rx_sh[7:1]}; rx_n <= rx_n + 4'd1;
+        end else begin
+          rx_on <= 1'b0;
+          if (!rx_pin) begin rx_bad <= rx_bad + {7'd0, rx_bad != 8'hFF}; rx_brk <= 1'b1; end
+          else if (rq_full) rx_lost <= rx_lost + {7'd0, rx_lost != 8'hFF};
+          else begin rq[rq_wp[RW-1:0]] <= rx_sh; rq_wp <= rq_wp + 1'b1; end
+        end
+      end else rx_cnt <= rx_cnt + 16'd1;
+      if (core_reset) irq_en <= '0;
+      else if (dev_store && dcache_addr == MMIO_IRQ_EN && dcache_we[0]) irq_en <= dcache_din[1:0];
+    end
+  end
+  wire ext_irq = |(irq_en & irq_pend);
+
+  // ---- the SPI controller (v73) ---------------------------------------------
+  logic        spi_en, spi_cs, spi_busy, spi_sck;
+  logic [7:0]  spi_div, spi_cnt, spi_tx, spi_rx;
+  logic [2:0]  spi_n;               // bits done in this byte
+  wire spi_miso  = btn_sync[1][SPI_MISO];
+  wire spi_go    = dev_store && (dcache_addr == MMIO_SPI_DATA) && dcache_we[0] && !spi_busy;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      spi_en <= 1'b0; spi_cs <= 1'b1; spi_div <= 8'd4; spi_busy <= 1'b0; spi_sck <= 1'b0;
+      spi_cnt <= '0; spi_tx <= '0; spi_rx <= '0; spi_n <= '0;
+    end else begin
+      if (dev_store && dcache_addr == MMIO_SPI_CTRL) begin
+        if (dcache_we[0]) begin spi_en <= dcache_din[0]; spi_cs <= dcache_din[1]; end
+        if (dcache_we[1]) spi_div <= dcache_din[15:8];
+      end
+      if (spi_go) begin
+        spi_busy <= 1'b1; spi_tx <= dcache_din[7:0]; spi_n <= '0; spi_cnt <= '0; spi_sck <= 1'b0;
+      end else if (spi_busy) begin
+        if (spi_cnt + 8'd1 >= spi_div) begin
+          spi_cnt <= '0;
+          if (!spi_sck) begin
+            spi_sck <= 1'b1; spi_rx <= {spi_rx[6:0], spi_miso};       // rising edge: sample
+          end else begin
+            spi_sck <= 1'b0; spi_tx <= {spi_tx[6:0], 1'b0};           // falling edge: next bit out
+            spi_n <= spi_n + 3'd1;
+            if (spi_n == 3'd7) spi_busy <= 1'b0;
+          end
+        end else spi_cnt <= spi_cnt + 8'd1;
+      end
+    end
+  end
+  // ---- two PWM channels (v73) ----------------------------------------------
+  logic [1:0]  pwm_en;
+  logic [15:0] pwm_per, pwm_d0, pwm_d1;           // as written
+  logic [15:0] pwm_per_q, pwm_d0_q, pwm_d1_q;     // in use: loaded when the counter wraps
+  logic [15:0] pwm_cnt;
+  logic [1:0]  pwm_out;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      pwm_en <= '0; pwm_per <= '0; pwm_d0 <= '0; pwm_d1 <= '0;
+      pwm_per_q <= '0; pwm_d0_q <= '0; pwm_d1_q <= '0; pwm_cnt <= '0; pwm_out <= '0;
+    end else begin
+      if (dev_store && dcache_addr == MMIO_PWM_CTRL && dcache_we[0]) pwm_en <= dcache_din[1:0];
+      if (dev_store && dcache_addr == MMIO_PWM_PER) begin
+        if (dcache_we[0]) pwm_per[7:0]  <= dcache_din[7:0];
+        if (dcache_we[1]) pwm_per[15:8] <= dcache_din[15:8];
+      end
+      if (dev_store && dcache_addr == MMIO_PWM_DUTY) begin
+        if (dcache_we[0]) pwm_d0[7:0]  <= dcache_din[7:0];
+        if (dcache_we[1]) pwm_d0[15:8] <= dcache_din[15:8];
+        if (dcache_we[2]) pwm_d1[7:0]  <= dcache_din[23:16];
+        if (dcache_we[3]) pwm_d1[15:8] <= dcache_din[31:24];
+      end
+      if (pwm_en == 2'b00) begin
+        pwm_cnt <= '0; pwm_per_q <= pwm_per; pwm_d0_q <= pwm_d0; pwm_d1_q <= pwm_d1;
+        pwm_out <= {pwm_d1 != 16'd0, pwm_d0 != 16'd0};            // the value at count 0, ready for enable
+      end else begin
+        if (pwm_cnt + 16'd1 >= pwm_per_q) begin
+          pwm_cnt <= '0; pwm_per_q <= pwm_per; pwm_d0_q <= pwm_d0; pwm_d1_q <= pwm_d1;
+          pwm_out <= {pwm_en[1] && (pwm_d1 != 16'd0), pwm_en[0] && (pwm_d0 != 16'd0)};
+        end else begin
+          pwm_cnt <= pwm_cnt + 16'd1;
+          pwm_out <= {pwm_en[1] && (pwm_cnt + 16'd1 < pwm_d1_q), pwm_en[0] && (pwm_cnt + 16'd1 < pwm_d0_q)};
+        end
+      end
+    end
+  end
+
+  logic [15:0] spi_pins;
+  always_comb begin
+    spi_pins = leds_q;
+    spi_pins[SPI_SCK]  = spi_sck;
+    spi_pins[SPI_MOSI] = spi_tx[7];
+    spi_pins[SPI_CS]   = spi_cs;
+  end
+  logic [15:0] pins;
+  always_comb begin
+    pins = spi_en ? spi_pins : leds_q;
+    if (pwm_en[0]) pins[PWM0] = pwm_out[0];
+    if (pwm_en[1]) pins[PWM1] = pwm_out[1];
+  end
+  assign gpio_out = pins;
+
+  wire [63:0] dev_dout = (dcache_addr == DEV_MTIME) ? mtime
+                       : (dcache_addr == DEV_BUTTONS) ? {48'd0, btn_sync[1]}
                        : (dcache_addr == MMIO_UART_DIV) ? {48'd0, uart_div}
                        : (dcache_addr == MMIO_UART_ST) ? {48'd0, uart_dropped, 6'd0, uq_full, !uart_idle}
-                       : (dcache_addr == MMIO_MTIMECMP) ? mtimecmp
+                       : (dcache_addr == MMIO_UART_RX) ? {32'd0, rx_bad, rx_lost, 6'd0, rq_full, !rq_empty,
+                                                          rq_empty ? 8'd0 : rq[rq_rp[RW-1:0]]}
+                       : (dcache_addr == MMIO_IRQ_EN) ? {54'd0, irq_pend, 6'd0, irq_en}
+                       : (dcache_addr == MMIO_SPI_CTRL) ? {48'd0, spi_div, 6'd0, spi_cs, spi_en}
+                       : (dcache_addr == MMIO_SPI_DATA) ? {55'd0, spi_busy, spi_rx}
+                       : (dcache_addr == MMIO_PWM_CTRL) ? {62'd0, pwm_en}
+                       : (dcache_addr == MMIO_PWM_PER) ? {48'd0, pwm_per}
+                       : (dcache_addr == MMIO_PWM_DUTY) ? {32'd0, pwm_d1, pwm_d0}
+                       : (dcache_addr == DEV_MTIMECMP) ? mtimecmp
                        : (dcache_addr == MMIO_STATUS) ? {disp_status[63:1], disp_valid} : 64'd0;
-  wire [63:0] dcache_dout = (dcache_addr == MMIO_MTIME || dcache_addr == MMIO_MTIMECMP ||
-                             dcache_addr == MMIO_STATUS || dcache_addr == MMIO_BUTTONS ||
-                             dcache_addr == MMIO_UART_DIV || dcache_addr == MMIO_UART_ST) ? dev_dout : mem_dout;
+  wire [63:0] dcache_dout = (dcache_addr == DEV_MTIME || dcache_addr == DEV_MTIMECMP ||
+                             dcache_addr == MMIO_STATUS || dcache_addr == DEV_BUTTONS ||
+                             dcache_addr == MMIO_UART_DIV || dcache_addr == MMIO_UART_ST ||
+                             dcache_addr == MMIO_UART_RX || dcache_addr == MMIO_IRQ_EN ||
+                             dcache_addr == MMIO_SPI_CTRL || dcache_addr == MMIO_SPI_DATA ||
+                             dcache_addr == MMIO_PWM_CTRL || dcache_addr == MMIO_PWM_PER ||
+                             dcache_addr == MMIO_PWM_DUTY) ? dev_dout : mem_dout;
 
   generate
     if (!CACHED) begin : g_flat
@@ -338,7 +553,13 @@ module hydra_engine_cpu #(
     if (!rst_n) ld_refused <= 1'b0; else ld_refused <= ld_we && !host_owns;
 
   // ---- the core, unchanged -------------------------------------------------------
-  /* verilator lint_off PINCONNECTEMPTY */
+  // Sixfold's trace port is for its own testbenches; nothing here reads it, so
+  // it lands on named wires and is consumed below (no empty pin connections).
+  wire [5:0]  tr_valid;
+  wire [63:0] tr_f1_pc, tr_f2_pc, tr_dec_pc, tr_ex_pc, tr_mem_pc, tr_wb_pc;
+  wire        tr_load_stall, tr_flush, tr_redirect, tr_md_stall, tr_imiss, tr_dmiss;
+  wire _unused_trace = &{1'b0, tr_valid, tr_f1_pc, tr_f2_pc, tr_dec_pc, tr_ex_pc, tr_mem_pc, tr_wb_pc,
+                         tr_load_stall, tr_flush, tr_redirect, tr_md_stall, tr_imiss, tr_dmiss};
   Riscv64 #(
     .GSHARE_HISTORY_BITS(6), .BTB_ENABLE(1'b1), .RAS_ENABLE(1'b1), .PRECISE_LOAD_STALL(1'b1),
     .ITERATIVE_MULTIPLY_DIVIDE(1'b1), .TOURNAMENT_PREDICTOR(1'b1), .ZIFENCEI(1'b1),
@@ -346,7 +567,7 @@ module hydra_engine_cpu #(
   ) u_core (
     .clk(clk), .reset(core_reset), .BRANCH_PREDICTION_ENABLE(1'b1),
     .RESET_VECTOR({32'd0, entry}),
-    .TIMER_INTERRUPT_LINE(mtime >= mtimecmp), .EXTERNAL_INTERRUPT_LINE(1'b0),
+    .TIMER_INTERRUPT_LINE(mtime >= mtimecmp), .EXTERNAL_INTERRUPT_LINE(ext_irq),
     .dcache_addr(dcache_addr), .icache_addr(icache_addr), .dcache_we(dcache_we),
     .dcache_din(dcache_din), .dcache_dout(dcache_dout), .icache_dout(icache_dout),
     .icache_hit(icache_hit), .icache_invalidate(icache_invalidate), .dcache_re(dcache_re), .dcache_hit(dcache_hit),
@@ -354,10 +575,11 @@ module hydra_engine_cpu #(
     .icache_dout_late(icache_dout_late), .dcache_dout_late(dcache_dout_late),
     .csr(csr_tohost), .HALTED(HALTED),
     .DEBUG_REGISTER_ADDRESS(dbg_reg), .DEBUG_REGISTER_DATA(dbg_data),
-    .TRACE_VALID(), .TRACE_FETCH1_PC(), .TRACE_FETCH2_PC(), .TRACE_DECODE_PC(), .TRACE_EXECUTE_PC(),
-    .TRACE_MEMORY_PC(), .TRACE_WRITEBACK_PC(), .TRACE_LOAD_STALL(), .TRACE_FLUSH(), .TRACE_REDIRECT(),
-    .TRACE_MULTIPLY_DIVIDE_STALL(), .TRACE_INSTRUCTION_MISS(), .TRACE_DATA_MISS());
-  /* verilator lint_on PINCONNECTEMPTY */
+    .TRACE_VALID(tr_valid), .TRACE_FETCH1_PC(tr_f1_pc), .TRACE_FETCH2_PC(tr_f2_pc),
+    .TRACE_DECODE_PC(tr_dec_pc), .TRACE_EXECUTE_PC(tr_ex_pc), .TRACE_MEMORY_PC(tr_mem_pc),
+    .TRACE_WRITEBACK_PC(tr_wb_pc), .TRACE_LOAD_STALL(tr_load_stall), .TRACE_FLUSH(tr_flush),
+    .TRACE_REDIRECT(tr_redirect), .TRACE_MULTIPLY_DIVIDE_STALL(tr_md_stall),
+    .TRACE_INSTRUCTION_MISS(tr_imiss), .TRACE_DATA_MISS(tr_dmiss));
 
   // ---- sequencing ------------------------------------------------------------------
   always_ff @(posedge clk or negedge rst_n) begin

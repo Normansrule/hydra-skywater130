@@ -89,18 +89,18 @@
     "common/rtl/hydra_i2c_gpio.sv": "8b92f81cd41d0caba7ffa180039b6263c630c74a80fec7d67e242ced4ecf346e",
     "common/rtl/hydra_padmux.sv": "456f6c92e3d72db7613b1fcc311be6914a1998438969df5dc8ff4a70a7c56571",
     "common/rtl/hydra_rst_sync.sv": "2e3b4e701f9d238f2fd1f88a542ede86c50a3affe1eb70c54cf7f309da7aca43",
-    "mom/hydra_mom_pins.sv": "d1e8e9db955ac07de47cdfea9e1eb3d400006f8d10b26de0b82e46867ebb896a",
+    "mom/hydra_mom_pins.sv": "7fe408c799569ef05c132108671cd17c655c41a14f2d06585666189288612bd0",
     "mom/rtl/hydra_tt_regs.sv": "c7d8c2795e3c709528e5342086e84a28d4b5284d874bfe3dd0ed50c79cad6603",
     "mom/rtl/hydra_tt_spi.sv": "36be4ae86046106e09fec98207e1d4c9372fb9676d6b554ec451becf72f92860",
     "mom/rtl/mom_calibrate.sv": "ef47c2df5291254347bfd34ffacfabd3893057c28a94ea3d3546cd55184e174a",
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421",
-    "sky130/rtl/hydra_openframe_top.sv": "4bef660c36881a7721d4f2c776db49530c3c1839aa080e3b3e44d45bf93fd968",
+    "sky130/rtl/hydra_openframe_top.sv": "c96ca9af183f79a383fcffe2ad04d02ffb321873691eecdac9abf203470b3ed6",
     "sky130/tb/tb_openframe.sv": "dbe64d83e79a427921432a93dae19e5508a7540f407739e043986a006a621e2e"
    },
    "target": "chip"
@@ -194,17 +194,18 @@
    "plan": "plans/arty-a7-35.yaml",
    "sources": {
     "common/rtl/hydra_rst_sync.sv": "2e3b4e701f9d238f2fd1f88a542ede86c50a3affe1eb70c54cf7f309da7aca43",
-    "fpga/rtl/hydra_fpga_bridge.sv": "15dc6912cb02cffaf68e7be4cf1f57228675f77e84855c37b7164d75f7aecbce",
+    "fpga/rtl/hydra_fpga_bridge.sv": "f522042899fe5db28a7b83b290f928a4bf0aa27f4e514785eee501b3b8cabe1d",
     "fpga/rtl/hydra_fpga_tt_harness.sv": "7c6756079c6519d9ae5f215738b88dcab95fe5947402810aba4036ab2f7f1c54",
-    "fpga/rtl/hydra_fpga_uart.sv": "603fda177eac7e7cbd4e4fe278b079e43235146d439554290b50abf8025bd4eb",
-    "mom/hydra_mom_pins.sv": "d1e8e9db955ac07de47cdfea9e1eb3d400006f8d10b26de0b82e46867ebb896a",
+    "fpga/rtl/hydra_fpga_uart_rx.sv": "d2da84fe3fed80ee6018dd52cea57d89002a27c6516d8570e3b7ac4feb2a68d4",
+    "fpga/rtl/hydra_fpga_uart_tx.sv": "d9846144b515f6cdbb3cf5452e6c163e37f9a3a9ebbd9949e7b6cdf7bba75865",
+    "mom/hydra_mom_pins.sv": "7fe408c799569ef05c132108671cd17c655c41a14f2d06585666189288612bd0",
     "mom/rtl/hydra_tt_regs.sv": "c7d8c2795e3c709528e5342086e84a28d4b5284d874bfe3dd0ed50c79cad6603",
     "mom/rtl/hydra_tt_spi.sv": "36be4ae86046106e09fec98207e1d4c9372fb9676d6b554ec451becf72f92860",
     "mom/rtl/mom_calibrate.sv": "ef47c2df5291254347bfd34ffacfabd3893057c28a94ea3d3546cd55184e174a",
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421"
@@ -318,18 +319,19 @@
     "common/rtl/hydra_rst_sync.sv": "2e3b4e701f9d238f2fd1f88a542ede86c50a3affe1eb70c54cf7f309da7aca43",
     "dbg/rtl/hydra_jtag_bridge.sv": "0c17c5f49f4859cc46b79120f93bd01bf4be9cebb56f0e54739a0734039e773d",
     "dbg/rtl/hydra_jtag_tap.sv": "5e2c60bcfb4eb32ab515e07291230711ee67735892763b9ff280ed556196c9fb",
-    "fpga/rtl/hydra_fpga_bridge.sv": "15dc6912cb02cffaf68e7be4cf1f57228675f77e84855c37b7164d75f7aecbce",
+    "fpga/rtl/hydra_fpga_bridge.sv": "f522042899fe5db28a7b83b290f928a4bf0aa27f4e514785eee501b3b8cabe1d",
     "fpga/rtl/hydra_fpga_jtag_host.sv": "b154bab8815e8f7b1392328974cb04733926b032d19350fec6aa52c3599d2bec",
     "fpga/rtl/hydra_fpga_tt_jtag_harness.sv": "4ea349f6fcc5a0d255d81179e5a3be47de9f158465fbbc6f5c48358278f40e9f",
-    "fpga/rtl/hydra_fpga_uart.sv": "603fda177eac7e7cbd4e4fe278b079e43235146d439554290b50abf8025bd4eb",
-    "mom/hydra_mom_pins.sv": "d1e8e9db955ac07de47cdfea9e1eb3d400006f8d10b26de0b82e46867ebb896a",
+    "fpga/rtl/hydra_fpga_uart_rx.sv": "d2da84fe3fed80ee6018dd52cea57d89002a27c6516d8570e3b7ac4feb2a68d4",
+    "fpga/rtl/hydra_fpga_uart_tx.sv": "d9846144b515f6cdbb3cf5452e6c163e37f9a3a9ebbd9949e7b6cdf7bba75865",
+    "mom/hydra_mom_pins.sv": "7fe408c799569ef05c132108671cd17c655c41a14f2d06585666189288612bd0",
     "mom/rtl/hydra_tt_regs.sv": "c7d8c2795e3c709528e5342086e84a28d4b5284d874bfe3dd0ed50c79cad6603",
     "mom/rtl/hydra_tt_spi.sv": "36be4ae86046106e09fec98207e1d4c9372fb9676d6b554ec451becf72f92860",
     "mom/rtl/mom_calibrate.sv": "ef47c2df5291254347bfd34ffacfabd3893057c28a94ea3d3546cd55184e174a",
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421"
@@ -426,17 +428,18 @@
    "plan": "plans/ecp5-evn.yaml",
    "sources": {
     "common/rtl/hydra_rst_sync.sv": "2e3b4e701f9d238f2fd1f88a542ede86c50a3affe1eb70c54cf7f309da7aca43",
-    "fpga/rtl/hydra_fpga_bridge.sv": "15dc6912cb02cffaf68e7be4cf1f57228675f77e84855c37b7164d75f7aecbce",
+    "fpga/rtl/hydra_fpga_bridge.sv": "f522042899fe5db28a7b83b290f928a4bf0aa27f4e514785eee501b3b8cabe1d",
     "fpga/rtl/hydra_fpga_tt_harness.sv": "7c6756079c6519d9ae5f215738b88dcab95fe5947402810aba4036ab2f7f1c54",
-    "fpga/rtl/hydra_fpga_uart.sv": "603fda177eac7e7cbd4e4fe278b079e43235146d439554290b50abf8025bd4eb",
-    "mom/hydra_mom_pins.sv": "d1e8e9db955ac07de47cdfea9e1eb3d400006f8d10b26de0b82e46867ebb896a",
+    "fpga/rtl/hydra_fpga_uart_rx.sv": "d2da84fe3fed80ee6018dd52cea57d89002a27c6516d8570e3b7ac4feb2a68d4",
+    "fpga/rtl/hydra_fpga_uart_tx.sv": "d9846144b515f6cdbb3cf5452e6c163e37f9a3a9ebbd9949e7b6cdf7bba75865",
+    "mom/hydra_mom_pins.sv": "7fe408c799569ef05c132108671cd17c655c41a14f2d06585666189288612bd0",
     "mom/rtl/hydra_tt_regs.sv": "c7d8c2795e3c709528e5342086e84a28d4b5284d874bfe3dd0ed50c79cad6603",
     "mom/rtl/hydra_tt_spi.sv": "36be4ae86046106e09fec98207e1d4c9372fb9676d6b554ec451becf72f92860",
     "mom/rtl/mom_calibrate.sv": "ef47c2df5291254347bfd34ffacfabd3893057c28a94ea3d3546cd55184e174a",
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421"
@@ -659,20 +662,21 @@
     "engines/tpu/rtl/tpu_pe.sv": "88465d7b84e97e9f83e4d5a76b1be390769349833d8f17ec95589133ae02214a",
     "engines/tpu/rtl/tpu_pkg.sv": "a72ed2531d0c2309b409dff5d9eb27189d0d5ddfe0adfabdc7d9e67421aee00f",
     "engines/tpu/rtl/tpu_top.sv": "133739a42da43c880a09165789d232983dd9e4ddacf4cc121a7247447d7522c7",
-    "fpga/rtl/hydra_fpga_bridge.sv": "15dc6912cb02cffaf68e7be4cf1f57228675f77e84855c37b7164d75f7aecbce",
+    "fpga/rtl/hydra_fpga_bridge.sv": "f522042899fe5db28a7b83b290f928a4bf0aa27f4e514785eee501b3b8cabe1d",
     "fpga/rtl/hydra_fpga_mem_harness.sv": "7b389c2cddc47c99423388cb14c83f48515ba0e001ff3ffd0095bf1d653b5387",
-    "fpga/rtl/hydra_fpga_uart.sv": "603fda177eac7e7cbd4e4fe278b079e43235146d439554290b50abf8025bd4eb",
+    "fpga/rtl/hydra_fpga_uart_rx.sv": "d2da84fe3fed80ee6018dd52cea57d89002a27c6516d8570e3b7ac4feb2a68d4",
+    "fpga/rtl/hydra_fpga_uart_tx.sv": "d9846144b515f6cdbb3cf5452e6c163e37f9a3a9ebbd9949e7b6cdf7bba75865",
     "mem/rtl/hydra_dma_agen.sv": "c968d823a517a5fe3ebf295f66715ed1c315490a8c4c0286baa774fb5086854b",
     "mem/rtl/hydra_dma_gemm.sv": "e59bf9c407b0982aea9cf74483fc88dc5fe2fba8c4109155fe9a0bc6de6c1ec9",
     "mem/rtl/hydra_spram.sv": "444de662f2494da760bcd2a81d7eff0ec3702a155ba38160ed1fe368cf51bc16",
-    "mom/hydra_mom_pins.sv": "d1e8e9db955ac07de47cdfea9e1eb3d400006f8d10b26de0b82e46867ebb896a",
+    "mom/hydra_mom_pins.sv": "7fe408c799569ef05c132108671cd17c655c41a14f2d06585666189288612bd0",
     "mom/rtl/hydra_tt_regs.sv": "c7d8c2795e3c709528e5342086e84a28d4b5284d874bfe3dd0ed50c79cad6603",
     "mom/rtl/hydra_tt_spi.sv": "36be4ae86046106e09fec98207e1d4c9372fb9676d6b554ec451becf72f92860",
     "mom/rtl/mom_calibrate.sv": "ef47c2df5291254347bfd34ffacfabd3893057c28a94ea3d3546cd55184e174a",
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421",
@@ -713,7 +717,8 @@
    "sources": {
     "common/rtl/hydra_rst_sync.sv": "2e3b4e701f9d238f2fd1f88a542ede86c50a3affe1eb70c54cf7f309da7aca43",
     "fpga/rtl/hydra_fpga_selftest.sv": "ad2abffcf75ad42fd62502c214df6f385346d79a3c9acb339ebc5e4a2f40f314",
-    "fpga/rtl/hydra_fpga_uart.sv": "603fda177eac7e7cbd4e4fe278b079e43235146d439554290b50abf8025bd4eb"
+    "fpga/rtl/hydra_fpga_uart_rx.sv": "d2da84fe3fed80ee6018dd52cea57d89002a27c6516d8570e3b7ac4feb2a68d4",
+    "fpga/rtl/hydra_fpga_uart_tx.sv": "d9846144b515f6cdbb3cf5452e6c163e37f9a3a9ebbd9949e7b6cdf7bba75865"
    },
    "target": "fpga",
    "top": "hydra_fpga_selftest"
@@ -808,17 +813,18 @@
    "sources": {
     "common/rtl/hydra_rst_sync.sv": "2e3b4e701f9d238f2fd1f88a542ede86c50a3affe1eb70c54cf7f309da7aca43",
     "common/rtl/mom_xbar.sv": "6e5b27ddeb14ee791dc61782d6de9dcdfd449b6a656ff6c9bf97d36a669f47a1",
-    "fpga/rtl/hydra_fpga_bridge.sv": "15dc6912cb02cffaf68e7be4cf1f57228675f77e84855c37b7164d75f7aecbce",
+    "fpga/rtl/hydra_fpga_bridge.sv": "f522042899fe5db28a7b83b290f928a4bf0aa27f4e514785eee501b3b8cabe1d",
     "fpga/rtl/hydra_fpga_sys_harness.sv": "16ec9e5d134de63d3001de7777ac79f44983794b67fb830703e1e29156f4fe06",
-    "fpga/rtl/hydra_fpga_uart.sv": "603fda177eac7e7cbd4e4fe278b079e43235146d439554290b50abf8025bd4eb",
-    "mom/hydra_mom_pins.sv": "d1e8e9db955ac07de47cdfea9e1eb3d400006f8d10b26de0b82e46867ebb896a",
+    "fpga/rtl/hydra_fpga_uart_rx.sv": "d2da84fe3fed80ee6018dd52cea57d89002a27c6516d8570e3b7ac4feb2a68d4",
+    "fpga/rtl/hydra_fpga_uart_tx.sv": "d9846144b515f6cdbb3cf5452e6c163e37f9a3a9ebbd9949e7b6cdf7bba75865",
+    "mom/hydra_mom_pins.sv": "7fe408c799569ef05c132108671cd17c655c41a14f2d06585666189288612bd0",
     "mom/rtl/hydra_tt_regs.sv": "c7d8c2795e3c709528e5342086e84a28d4b5284d874bfe3dd0ed50c79cad6603",
     "mom/rtl/hydra_tt_spi.sv": "36be4ae86046106e09fec98207e1d4c9372fb9676d6b554ec451becf72f92860",
     "mom/rtl/mom_calibrate.sv": "ef47c2df5291254347bfd34ffacfabd3893057c28a94ea3d3546cd55184e174a",
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421",
@@ -1019,17 +1025,18 @@
     "engines/tpu/rtl/tpu_pe.sv": "88465d7b84e97e9f83e4d5a76b1be390769349833d8f17ec95589133ae02214a",
     "engines/tpu/rtl/tpu_pkg.sv": "a72ed2531d0c2309b409dff5d9eb27189d0d5ddfe0adfabdc7d9e67421aee00f",
     "engines/tpu/rtl/tpu_top.sv": "133739a42da43c880a09165789d232983dd9e4ddacf4cc121a7247447d7522c7",
-    "fpga/rtl/hydra_fpga_bridge.sv": "15dc6912cb02cffaf68e7be4cf1f57228675f77e84855c37b7164d75f7aecbce",
+    "fpga/rtl/hydra_fpga_bridge.sv": "f522042899fe5db28a7b83b290f928a4bf0aa27f4e514785eee501b3b8cabe1d",
     "fpga/rtl/hydra_fpga_tpu_harness.sv": "451488f11fb430b3ea2da2d4c138610d770481a8f0f2a6d84982fc922affce18",
-    "fpga/rtl/hydra_fpga_uart.sv": "603fda177eac7e7cbd4e4fe278b079e43235146d439554290b50abf8025bd4eb",
-    "mom/hydra_mom_pins.sv": "d1e8e9db955ac07de47cdfea9e1eb3d400006f8d10b26de0b82e46867ebb896a",
+    "fpga/rtl/hydra_fpga_uart_rx.sv": "d2da84fe3fed80ee6018dd52cea57d89002a27c6516d8570e3b7ac4feb2a68d4",
+    "fpga/rtl/hydra_fpga_uart_tx.sv": "d9846144b515f6cdbb3cf5452e6c163e37f9a3a9ebbd9949e7b6cdf7bba75865",
+    "mom/hydra_mom_pins.sv": "7fe408c799569ef05c132108671cd17c655c41a14f2d06585666189288612bd0",
     "mom/rtl/hydra_tt_regs.sv": "c7d8c2795e3c709528e5342086e84a28d4b5284d874bfe3dd0ed50c79cad6603",
     "mom/rtl/hydra_tt_spi.sv": "36be4ae86046106e09fec98207e1d4c9372fb9676d6b554ec451becf72f92860",
     "mom/rtl/mom_calibrate.sv": "ef47c2df5291254347bfd34ffacfabd3893057c28a94ea3d3546cd55184e174a",
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421",
@@ -1285,17 +1292,18 @@
     "engines/tpu/rtl/tpu_pe.sv": "88465d7b84e97e9f83e4d5a76b1be390769349833d8f17ec95589133ae02214a",
     "engines/tpu/rtl/tpu_pkg.sv": "a72ed2531d0c2309b409dff5d9eb27189d0d5ddfe0adfabdc7d9e67421aee00f",
     "engines/tpu/rtl/tpu_top.sv": "133739a42da43c880a09165789d232983dd9e4ddacf4cc121a7247447d7522c7",
-    "fpga/rtl/hydra_fpga_bridge.sv": "15dc6912cb02cffaf68e7be4cf1f57228675f77e84855c37b7164d75f7aecbce",
+    "fpga/rtl/hydra_fpga_bridge.sv": "f522042899fe5db28a7b83b290f928a4bf0aa27f4e514785eee501b3b8cabe1d",
     "fpga/rtl/hydra_fpga_two_harness.sv": "c78c9c9093da9b1afa1547832b952f09e26958494c83baeab7429d5373401eff",
-    "fpga/rtl/hydra_fpga_uart.sv": "603fda177eac7e7cbd4e4fe278b079e43235146d439554290b50abf8025bd4eb",
-    "mom/hydra_mom_pins.sv": "d1e8e9db955ac07de47cdfea9e1eb3d400006f8d10b26de0b82e46867ebb896a",
+    "fpga/rtl/hydra_fpga_uart_rx.sv": "d2da84fe3fed80ee6018dd52cea57d89002a27c6516d8570e3b7ac4feb2a68d4",
+    "fpga/rtl/hydra_fpga_uart_tx.sv": "d9846144b515f6cdbb3cf5452e6c163e37f9a3a9ebbd9949e7b6cdf7bba75865",
+    "mom/hydra_mom_pins.sv": "7fe408c799569ef05c132108671cd17c655c41a14f2d06585666189288612bd0",
     "mom/rtl/hydra_tt_regs.sv": "c7d8c2795e3c709528e5342086e84a28d4b5284d874bfe3dd0ed50c79cad6603",
     "mom/rtl/hydra_tt_spi.sv": "36be4ae86046106e09fec98207e1d4c9372fb9676d6b554ec451becf72f92860",
     "mom/rtl/mom_calibrate.sv": "ef47c2df5291254347bfd34ffacfabd3893057c28a94ea3d3546cd55184e174a",
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421",
@@ -1395,17 +1403,18 @@
    "plan": "plans/tangnano20k.yaml",
    "sources": {
     "common/rtl/hydra_rst_sync.sv": "2e3b4e701f9d238f2fd1f88a542ede86c50a3affe1eb70c54cf7f309da7aca43",
-    "fpga/rtl/hydra_fpga_bridge.sv": "15dc6912cb02cffaf68e7be4cf1f57228675f77e84855c37b7164d75f7aecbce",
+    "fpga/rtl/hydra_fpga_bridge.sv": "f522042899fe5db28a7b83b290f928a4bf0aa27f4e514785eee501b3b8cabe1d",
     "fpga/rtl/hydra_fpga_tt_harness.sv": "7c6756079c6519d9ae5f215738b88dcab95fe5947402810aba4036ab2f7f1c54",
-    "fpga/rtl/hydra_fpga_uart.sv": "603fda177eac7e7cbd4e4fe278b079e43235146d439554290b50abf8025bd4eb",
-    "mom/hydra_mom_pins.sv": "d1e8e9db955ac07de47cdfea9e1eb3d400006f8d10b26de0b82e46867ebb896a",
+    "fpga/rtl/hydra_fpga_uart_rx.sv": "d2da84fe3fed80ee6018dd52cea57d89002a27c6516d8570e3b7ac4feb2a68d4",
+    "fpga/rtl/hydra_fpga_uart_tx.sv": "d9846144b515f6cdbb3cf5452e6c163e37f9a3a9ebbd9949e7b6cdf7bba75865",
+    "mom/hydra_mom_pins.sv": "7fe408c799569ef05c132108671cd17c655c41a14f2d06585666189288612bd0",
     "mom/rtl/hydra_tt_regs.sv": "c7d8c2795e3c709528e5342086e84a28d4b5284d874bfe3dd0ed50c79cad6603",
     "mom/rtl/hydra_tt_spi.sv": "36be4ae86046106e09fec98207e1d4c9372fb9676d6b554ec451becf72f92860",
     "mom/rtl/mom_calibrate.sv": "ef47c2df5291254347bfd34ffacfabd3893057c28a94ea3d3546cd55184e174a",
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421"
@@ -1502,17 +1511,18 @@
    "plan": "plans/ulx3s-85f.yaml",
    "sources": {
     "common/rtl/hydra_rst_sync.sv": "2e3b4e701f9d238f2fd1f88a542ede86c50a3affe1eb70c54cf7f309da7aca43",
-    "fpga/rtl/hydra_fpga_bridge.sv": "15dc6912cb02cffaf68e7be4cf1f57228675f77e84855c37b7164d75f7aecbce",
+    "fpga/rtl/hydra_fpga_bridge.sv": "f522042899fe5db28a7b83b290f928a4bf0aa27f4e514785eee501b3b8cabe1d",
     "fpga/rtl/hydra_fpga_tt_harness.sv": "7c6756079c6519d9ae5f215738b88dcab95fe5947402810aba4036ab2f7f1c54",
-    "fpga/rtl/hydra_fpga_uart.sv": "603fda177eac7e7cbd4e4fe278b079e43235146d439554290b50abf8025bd4eb",
-    "mom/hydra_mom_pins.sv": "d1e8e9db955ac07de47cdfea9e1eb3d400006f8d10b26de0b82e46867ebb896a",
+    "fpga/rtl/hydra_fpga_uart_rx.sv": "d2da84fe3fed80ee6018dd52cea57d89002a27c6516d8570e3b7ac4feb2a68d4",
+    "fpga/rtl/hydra_fpga_uart_tx.sv": "d9846144b515f6cdbb3cf5452e6c163e37f9a3a9ebbd9949e7b6cdf7bba75865",
+    "mom/hydra_mom_pins.sv": "7fe408c799569ef05c132108671cd17c655c41a14f2d06585666189288612bd0",
     "mom/rtl/hydra_tt_regs.sv": "c7d8c2795e3c709528e5342086e84a28d4b5284d874bfe3dd0ed50c79cad6603",
     "mom/rtl/hydra_tt_spi.sv": "36be4ae86046106e09fec98207e1d4c9372fb9676d6b554ec451becf72f92860",
     "mom/rtl/mom_calibrate.sv": "ef47c2df5291254347bfd34ffacfabd3893057c28a94ea3d3546cd55184e174a",
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421"
@@ -1593,7 +1603,7 @@
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421",
@@ -1922,11 +1932,11 @@
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421",
-    "sys/rtl/hydra_abi_v2.sv": "0e4ccf10f53e5cdf49b01f12d4689d039acb9b2be903d83b6ed4a44f00d118ef",
+    "sys/rtl/hydra_abi_v2.sv": "5bf5fab399840057e4c739b10ab98f96c2f115d8b9a64aaf118a84c7ae6ee57c",
     "sys/rtl/hydra_engine_gpu.sv": "2ead19288e17cda14d51ce2e8a2d915a76650a4251403c11e71d0ca2cd248e98",
     "sys/rtl/hydra_engine_tpu_dma.sv": "66cd32db68e04c24bf2d4dbe452e927064b2258d9257d5042d923ac84906b00a",
     "sys/rtl/hydra_sys_tile.sv": "967b1077335d39b6b56819fe1f16766b40ad6271ca4e54a322ab9202c37e1f45",
@@ -2579,12 +2589,12 @@
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421",
-    "sys/rtl/hydra_abi_v2.sv": "0e4ccf10f53e5cdf49b01f12d4689d039acb9b2be903d83b6ed4a44f00d118ef",
-    "sys/rtl/hydra_engine_cpu.sv": "f5eaa2b37f01003666a060008d999bbe2b7a8ae4ad88dd42b2e251412fd74196",
+    "sys/rtl/hydra_abi_v2.sv": "5bf5fab399840057e4c739b10ab98f96c2f115d8b9a64aaf118a84c7ae6ee57c",
+    "sys/rtl/hydra_engine_cpu.sv": "5b4439f4781d4bdc0eb425817122123d01b83ab30429dfebd2fdb221b25eb1dc",
     "sys/rtl/hydra_engine_gpu.sv": "2ead19288e17cda14d51ce2e8a2d915a76650a4251403c11e71d0ca2cd248e98",
     "sys/rtl/hydra_engine_tpu_dma.sv": "66cd32db68e04c24bf2d4dbe452e927064b2258d9257d5042d923ac84906b00a",
     "sys/rtl/hydra_sys_tile.sv": "967b1077335d39b6b56819fe1f16766b40ad6271ca4e54a322ab9202c37e1f45",
@@ -2907,7 +2917,7 @@
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421",
@@ -3127,7 +3137,7 @@
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421",
@@ -3368,7 +3378,7 @@
     "mom/rtl/mom_cost_engine.sv": "d4f47dff91b5ab9aca911ecf7ebab9b12e5cd89233a2e63f4501dbd52eddc8a5",
     "mom/rtl/mom_features.sv": "0aaef5206af26e1aef10c82394e743094cc490799a01b3000773403e69857ba3",
     "mom/rtl/mom_param_rom.sv": "f9683fe78c09896b07e57e6e2ac08ab427329e37def2672f7885c6583ece3a04",
-    "mom/rtl/mom_pkg.sv": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182",
+    "mom/rtl/mom_pkg.sv": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0",
     "mom/rtl/mom_scoreboard.sv": "324419476dd01d20ee001958cd0bda05c6cf6707a8cd50d614f4aee6e0175a6b",
     "mom/rtl/mom_select.sv": "92aee41d8866f18fa48f980cda09f2727deba7e4560fc4a1458b5e5948034100",
     "mom/rtl/mom_top.sv": "6f768808e0f35ca651659e30ed9a84c7033a5a5f4a57b876582cec884f23b421",
@@ -3487,8 +3497,8 @@
    "sha256": "0c17c5f49f4859cc46b79120f93bd01bf4be9cebb56f0e54739a0734039e773d"
   },
   "dbg/rtl/hydra_jtag_tap.sv": {
-   "commit": "c6a1e15e3b38d5b0a30d86b332a38d88745acb35",
-   "dirty": true,
+   "commit": "593ebc4b8257cfa4844fe44c4c95130c68203dd0",
+   "dirty": false,
    "path": "dbg/rtl/hydra_jtag_tap.sv",
    "repo": "Normansrule/hydra-skywater130",
    "sha256": "5e2c60bcfb4eb32ab515e07291230711ee67735892763b9ff280ed556196c9fb"
@@ -3872,74 +3882,81 @@
    "sha256": "764e55ef85264a2d00c416f33533ee81e2b43b088a678a461e12be5e701464e3"
   },
   "fpga/rtl/hydra_fpga_bridge.sv": {
-   "commit": "4351dded5f904a68be951e201a253bc23fbe67ea",
+   "commit": "593ebc4b8257cfa4844fe44c4c95130c68203dd0",
    "dirty": true,
    "path": "fpga/rtl/hydra_fpga_bridge.sv",
    "repo": "Normansrule/hydra-skywater130",
-   "sha256": "15dc6912cb02cffaf68e7be4cf1f57228675f77e84855c37b7164d75f7aecbce"
+   "sha256": "f522042899fe5db28a7b83b290f928a4bf0aa27f4e514785eee501b3b8cabe1d"
   },
   "fpga/rtl/hydra_fpga_jtag_host.sv": {
-   "commit": "4351dded5f904a68be951e201a253bc23fbe67ea",
-   "dirty": true,
+   "commit": "593ebc4b8257cfa4844fe44c4c95130c68203dd0",
+   "dirty": false,
    "path": "fpga/rtl/hydra_fpga_jtag_host.sv",
    "repo": "Normansrule/hydra-skywater130",
    "sha256": "b154bab8815e8f7b1392328974cb04733926b032d19350fec6aa52c3599d2bec"
   },
   "fpga/rtl/hydra_fpga_mem_harness.sv": {
-   "commit": "521c8c14fc18bccb821427376f6471ee48f91187",
-   "dirty": true,
+   "commit": "593ebc4b8257cfa4844fe44c4c95130c68203dd0",
+   "dirty": false,
    "path": "fpga/rtl/hydra_fpga_mem_harness.sv",
    "repo": "Normansrule/hydra-skywater130",
    "sha256": "7b389c2cddc47c99423388cb14c83f48515ba0e001ff3ffd0095bf1d653b5387"
   },
   "fpga/rtl/hydra_fpga_selftest.sv": {
-   "commit": "c6a1e15e3b38d5b0a30d86b332a38d88745acb35",
-   "dirty": true,
+   "commit": "593ebc4b8257cfa4844fe44c4c95130c68203dd0",
+   "dirty": false,
    "path": "fpga/rtl/hydra_fpga_selftest.sv",
    "repo": "Normansrule/hydra-skywater130",
    "sha256": "ad2abffcf75ad42fd62502c214df6f385346d79a3c9acb339ebc5e4a2f40f314"
   },
   "fpga/rtl/hydra_fpga_sys_harness.sv": {
-   "commit": "4351dded5f904a68be951e201a253bc23fbe67ea",
-   "dirty": true,
+   "commit": "593ebc4b8257cfa4844fe44c4c95130c68203dd0",
+   "dirty": false,
    "path": "fpga/rtl/hydra_fpga_sys_harness.sv",
    "repo": "Normansrule/hydra-skywater130",
    "sha256": "16ec9e5d134de63d3001de7777ac79f44983794b67fb830703e1e29156f4fe06"
   },
   "fpga/rtl/hydra_fpga_tpu_harness.sv": {
-   "commit": "4351dded5f904a68be951e201a253bc23fbe67ea",
-   "dirty": true,
+   "commit": "593ebc4b8257cfa4844fe44c4c95130c68203dd0",
+   "dirty": false,
    "path": "fpga/rtl/hydra_fpga_tpu_harness.sv",
    "repo": "Normansrule/hydra-skywater130",
    "sha256": "451488f11fb430b3ea2da2d4c138610d770481a8f0f2a6d84982fc922affce18"
   },
   "fpga/rtl/hydra_fpga_tt_harness.sv": {
-   "commit": "4351dded5f904a68be951e201a253bc23fbe67ea",
-   "dirty": true,
+   "commit": "593ebc4b8257cfa4844fe44c4c95130c68203dd0",
+   "dirty": false,
    "path": "fpga/rtl/hydra_fpga_tt_harness.sv",
    "repo": "Normansrule/hydra-skywater130",
    "sha256": "7c6756079c6519d9ae5f215738b88dcab95fe5947402810aba4036ab2f7f1c54"
   },
   "fpga/rtl/hydra_fpga_tt_jtag_harness.sv": {
-   "commit": "4351dded5f904a68be951e201a253bc23fbe67ea",
-   "dirty": true,
+   "commit": "593ebc4b8257cfa4844fe44c4c95130c68203dd0",
+   "dirty": false,
    "path": "fpga/rtl/hydra_fpga_tt_jtag_harness.sv",
    "repo": "Normansrule/hydra-skywater130",
    "sha256": "4ea349f6fcc5a0d255d81179e5a3be47de9f158465fbbc6f5c48358278f40e9f"
   },
   "fpga/rtl/hydra_fpga_two_harness.sv": {
-   "commit": "4351dded5f904a68be951e201a253bc23fbe67ea",
-   "dirty": true,
+   "commit": "593ebc4b8257cfa4844fe44c4c95130c68203dd0",
+   "dirty": false,
    "path": "fpga/rtl/hydra_fpga_two_harness.sv",
    "repo": "Normansrule/hydra-skywater130",
    "sha256": "c78c9c9093da9b1afa1547832b952f09e26958494c83baeab7429d5373401eff"
   },
-  "fpga/rtl/hydra_fpga_uart.sv": {
-   "commit": "d541bce2648775e5fe829bf9bd6d70573163efd7",
-   "dirty": false,
-   "path": "fpga/rtl/hydra_fpga_uart.sv",
+  "fpga/rtl/hydra_fpga_uart_rx.sv": {
+   "commit": "",
+   "dirty": true,
+   "path": "fpga/rtl/hydra_fpga_uart_rx.sv",
    "repo": "Normansrule/hydra-skywater130",
-   "sha256": "603fda177eac7e7cbd4e4fe278b079e43235146d439554290b50abf8025bd4eb"
+   "sha256": "d2da84fe3fed80ee6018dd52cea57d89002a27c6516d8570e3b7ac4feb2a68d4"
+  },
+  "fpga/rtl/hydra_fpga_uart_tx.sv": {
+   "commit": "",
+   "dirty": true,
+   "path": "fpga/rtl/hydra_fpga_uart_tx.sv",
+   "repo": "Normansrule/hydra-skywater130",
+   "sha256": "d9846144b515f6cdbb3cf5452e6c163e37f9a3a9ebbd9949e7b6cdf7bba75865"
   },
   "isa/rtl/hydra_xsec_unit.sv": {
    "commit": "c6a1e15e3b38d5b0a30d86b332a38d88745acb35",
@@ -3971,10 +3988,10 @@
   },
   "mom/hydra_mom_pins.sv": {
    "commit": "22081a495685bbed6bf31c6ada861fa4ab5ad9b9",
-   "dirty": false,
+   "dirty": true,
    "path": "mom/hydra_mom_pins.sv",
    "repo": "Normansrule/hydra-skywater130",
-   "sha256": "d1e8e9db955ac07de47cdfea9e1eb3d400006f8d10b26de0b82e46867ebb896a"
+   "sha256": "7fe408c799569ef05c132108671cd17c655c41a14f2d06585666189288612bd0"
   },
   "mom/rtl/hydra_tt_regs.sv": {
    "commit": "4351dded5f904a68be951e201a253bc23fbe67ea",
@@ -4020,10 +4037,10 @@
   },
   "mom/rtl/mom_pkg.sv": {
    "commit": "521c8c14fc18bccb821427376f6471ee48f91187",
-   "dirty": false,
+   "dirty": true,
    "path": "mom/rtl/mom_pkg.sv",
    "repo": "Normansrule/hydra-skywater130",
-   "sha256": "c54a2612329678387e0caa1eece8e5ba386c7ca6af15af059f91147d39305182"
+   "sha256": "9972ef8c93f34fe07114d0f3ffe229fee21ab0438b62700668bc8c01851f52a0"
   },
   "mom/rtl/mom_scoreboard.sv": {
    "commit": "9d85486633daee21b22860f15991bc1484e86a61",
@@ -4076,10 +4093,10 @@
   },
   "sky130/rtl/hydra_openframe_top.sv": {
    "commit": "521c8c14fc18bccb821427376f6471ee48f91187",
-   "dirty": false,
+   "dirty": true,
    "path": "sky130/rtl/hydra_openframe_top.sv",
    "repo": "Normansrule/hydra-skywater130",
-   "sha256": "4bef660c36881a7721d4f2c776db49530c3c1839aa080e3b3e44d45bf93fd968"
+   "sha256": "c96ca9af183f79a383fcffe2ad04d02ffb321873691eecdac9abf203470b3ed6"
   },
   "sky130/tb/tb_openframe.sv": {
    "commit": "521c8c14fc18bccb821427376f6471ee48f91187",
@@ -4090,17 +4107,17 @@
   },
   "sys/rtl/hydra_abi_v2.sv": {
    "commit": "521c8c14fc18bccb821427376f6471ee48f91187",
-   "dirty": false,
+   "dirty": true,
    "path": "sys/rtl/hydra_abi_v2.sv",
    "repo": "Normansrule/hydra-skywater130",
-   "sha256": "0e4ccf10f53e5cdf49b01f12d4689d039acb9b2be903d83b6ed4a44f00d118ef"
+   "sha256": "5bf5fab399840057e4c739b10ab98f96c2f115d8b9a64aaf118a84c7ae6ee57c"
   },
   "sys/rtl/hydra_engine_cpu.sv": {
    "commit": "7f5f6ee44967d47752d261a6e1a8fd52fa940818",
-   "dirty": false,
+   "dirty": true,
    "path": "sys/rtl/hydra_engine_cpu.sv",
    "repo": "Normansrule/hydra-skywater130",
-   "sha256": "f5eaa2b37f01003666a060008d999bbe2b7a8ae4ad88dd42b2e251412fd74196"
+   "sha256": "5b4439f4781d4bdc0eb425817122123d01b83ab30429dfebd2fdb221b25eb1dc"
   },
   "sys/rtl/hydra_engine_gpu.sv": {
    "commit": "521c8c14fc18bccb821427376f6471ee48f91187",
@@ -4131,8 +4148,8 @@
    "sha256": "66cd32db68e04c24bf2d4dbe452e927064b2258d9257d5042d923ac84906b00a"
   },
   "sys/rtl/hydra_sys_tile.sv": {
-   "commit": "521c8c14fc18bccb821427376f6471ee48f91187",
-   "dirty": true,
+   "commit": "593ebc4b8257cfa4844fe44c4c95130c68203dd0",
+   "dirty": false,
    "path": "sys/rtl/hydra_sys_tile.sv",
    "repo": "Normansrule/hydra-skywater130",
    "sha256": "967b1077335d39b6b56819fe1f16766b40ad6271ca4e54a322ab9202c37e1f45"
@@ -4214,8 +4231,8 @@
   },
   "hydra_engine_cpu": {
    "file": "sys/rtl/hydra_engine_cpu.sv",
-   "first": 53,
-   "last": 398
+   "first": 96,
+   "last": 620
   },
   "hydra_engine_gpu": {
    "file": "sys/rtl/hydra_engine_gpu.sv",
@@ -4225,22 +4242,12 @@
   "hydra_fpga_bridge": {
    "file": "fpga/rtl/hydra_fpga_bridge.sv",
    "first": 56,
-   "last": 391
+   "last": 401
   },
   "hydra_fpga_jtag_host": {
    "file": "fpga/rtl/hydra_fpga_jtag_host.sv",
    "first": 44,
    "last": 126
-  },
-  "hydra_fpga_uart_rx": {
-   "file": "fpga/rtl/hydra_fpga_uart.sv",
-   "first": 15,
-   "last": 63
-  },
-  "hydra_fpga_uart_tx": {
-   "file": "fpga/rtl/hydra_fpga_uart.sv",
-   "first": 66,
-   "last": 101
   },
   "hydra_jtag_bridge": {
    "file": "dbg/rtl/hydra_jtag_bridge.sv",
@@ -4264,8 +4271,8 @@
   },
   "hydra_mom_pins": {
    "file": "mom/hydra_mom_pins.sv",
-   "first": 96,
-   "last": 304
+   "first": 98,
+   "last": 316
   },
   "hydra_padmux": {
    "file": "common/rtl/hydra_padmux.sv",
@@ -4355,7 +4362,7 @@
   "openframe_project_wrapper": {
    "file": "sky130/rtl/hydra_openframe_top.sv",
    "first": 74,
-   "last": 326
+   "last": 334
   },
   "simd_top": {
    "file": "engines/simd/rtl/simd_top.sv",

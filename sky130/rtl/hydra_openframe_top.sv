@@ -156,11 +156,19 @@ module openframe_project_wrapper #(
   // in the wrong personality with the pins right there. The tile is therefore
   // held in reset until the pads are connected and locked, and only then let
   // go. Caught by tb_openframe, which read an ID of zero.
+  // The tile's reset is a flip-flop (v73). It was rst_n & (tile_rel == 2'd3),
+  // a decode of the counter used as an asynchronous reset, which can glitch
+  // high while the count steps 1 -> 2 (01 -> 10 passing 11).
+  logic tile_rst_q;
   always_ff @(posedge clk or negedge rst_n)
-    if (!rst_n) tile_rel <= 2'd0;
-    else if (padmux_locked && tile_rel != 2'd3) tile_rel <= tile_rel + 2'd1;
+    if (!rst_n) begin
+      tile_rel <= 2'd0; tile_rst_q <= 1'b0;
+    end else begin
+      if (padmux_locked && tile_rel != 2'd3) tile_rel <= tile_rel + 2'd1;
+      tile_rst_q <= (tile_rel == 2'd3);
+    end
 
-  wire tile_rst_n = rst_n & (tile_rel == 2'd3);
+  wire tile_rst_n = tile_rst_q;
 
   // the I2C host bus (MCU only) drives the system tile's memory port
   wire             i2c_bus_we;

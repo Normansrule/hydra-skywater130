@@ -32,7 +32,7 @@
    },
    {
     "file": "mom/rtl/mom_pkg.sv",
-    "sha256": "c54a261232967838"
+    "sha256": "9972ef8c93f34fe0"
    },
    {
     "file": "mom/rtl/mom_scoreboard.sv",
@@ -48,7 +48,7 @@
    },
    {
     "file": "mom/hydra_mom_pins.sv",
-    "sha256": "d1e8e9db955ac07d"
+    "sha256": "7fe408c799569ef0"
    },
    {
     "file": "common/rtl/hydra_rst_sync.sv",
@@ -172,11 +172,11 @@
    },
    {
     "file": "sys/rtl/hydra_engine_cpu.sv",
-    "sha256": "f5eaa2b37f010036"
+    "sha256": "5b4439f4781d4bdc"
    },
    {
     "file": "sys/rtl/hydra_abi_v2.sv",
-    "sha256": "0e4ccf10f53e5cdf"
+    "sha256": "5bf5fab399840057"
    },
    {
     "file": "sys/rtl/hydra_sys_tile.sv",
@@ -184,7 +184,7 @@
    },
    {
     "file": "sky130/rtl/hydra_openframe_top.sv",
-    "sha256": "4bef660c36881a77"
+    "sha256": "c96ca9af183f79a3"
    }
   ],
   "cpu_files": 32,

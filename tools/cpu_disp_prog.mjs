@@ -14,8 +14,10 @@
  *   2. waits until the dispatch port counts it completed
  *   3. hands over a job forced to the CPU itself, which must be refused
  *      ("no eligible engine", code 7) and never queued behind the program
- *   4. a0 = the final STATUS word; halt (TOHOST 1). Any other ending writes a
- *      TOHOST of 2 or more.
+ *   4. checks that the port's stores left memory alone: RAM at 0x100..0x11F
+ *      (the port's addresses with the device bits dropped) still reads zero
+ *   5. a0 = the final STATUS word; halt (TOHOST 1). Any other ending writes a
+ *      TOHOST of 2 or more (4: the port's stores reached memory).
  * Sixfold's model cannot run it (it has no dispatch port), so tb_sys_tile_disp
  * checks it against these expectations instead.
  */
@@ -70,6 +72,18 @@ wait_ref:
     andi t3, t3, 0xf            # last refusal code
     li   t4, 7
     bne  t3, t4, bad_code
+    # 5. the port's stores must not reach memory: the RAM under the port's
+    #    low 16 address bits (0x100..0x11F) was zero when loaded and the
+    #    program never touched it, so these loads miss the data cache and
+    #    read the memory itself
+    ld   t2, 0x100(zero)
+    ld   t3, 0x108(zero)
+    or   t2, t2, t3
+    ld   t3, 0x110(zero)
+    or   t2, t2, t3
+    ld   t3, 0x118(zero)
+    or   t2, t2, t3
+    bnez t2, clobbered
     mv   a0, t1
     halt
 timeout:
@@ -78,6 +92,9 @@ timeout:
 bad_code:
     csrwi tohost, 3
     j    bad_code
+clobbered:
+    csrwi tohost, 4
+    j    clobbered
 `;
 const img = asm.assemble(src);
 fs.mkdirSync(out, { recursive: true });

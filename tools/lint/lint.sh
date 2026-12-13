@@ -5,7 +5,8 @@
 #   1. the Tiny Tapeout tile's submitted netlist, tt/tile/src/project.v,
 #      exactly as LibreLane lints it: no waivers;
 #   2. the SkyWater OpenFrame chip, generated the same way (sv2v, then the
-#      unused-constant filter), with the waivers in tools/lint/waivers.vlt.
+#      unused-constant filter), with no waivers (v73 removed the last one,
+#      tools/lint/waivers.vlt, by fixing the reset strap it excused).
 #
 # Fails on any warning. The FPGA images are built by Yosys and are not
 # covered here.
@@ -28,12 +29,19 @@ run() {  # label, top, files...
   fi
 }
 
+# 0. no waivers in HYDRA's own sources: a lint_off pragma or a .vlt file
+#    outside tools/lint/waivers_thirdparty.vlt (the unchanged submodules) fails
+#    here, so a warning cannot be silenced instead of fixed (v73).
+own=$(grep -rln --include='*.sv' --include='*.v' --include='*.svh' --include='*.vlt' 'lint_off'         mom common engines mem sec dbg isa sys sky130/rtl fpga/rtl tt/tile/src tools/lint 2>/dev/null |
+      grep -v -e '^tools/lint/waivers_thirdparty.vlt$' || true)
+if [ -n "$own" ]; then echo "  FAIL   waivers in HYDRA's own sources: $own"; fail=1; else echo "  clean  no waivers in HYDRA's own sources"; fi
+
 run tile tt_um_hydra_mom tt/tile/src/project.v
 
 sv2v mom/rtl/*.sv mom/hydra_mom_pins.sv common/rtl/hydra_rst_sync.sv \
      common/rtl/hydra_padmux.sv common/rtl/hydra_i2c_gpio.sv sky130/rtl/hydra_openframe_top.sv |
   python3 tools/lint/sv2v_clean.py > "$T/openframe_lint.v"
-run openframe openframe_project_wrapper tools/lint/waivers.vlt "$T/openframe_lint.v"
+run openframe openframe_project_wrapper "$T/openframe_lint.v"
 
 # 3. the microcontroller build of the chip (MCU = 1): scheduler, Sixfold CPU on
 #    SRAM (the macro's model here), secure boot, TPU, vector unit, I2C host

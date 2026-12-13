@@ -11,7 +11,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/uart_baud.XXXXXX")"; trap 'rm -rf "$WORK"' EXIT
-sv2v fpga/rtl/hydra_fpga_uart.sv > "$WORK/uart.v"
+sv2v fpga/rtl/hydra_fpga_uart_rx.sv fpga/rtl/hydra_fpga_uart_tx.sv > "$WORK/uart.v"
 n=0
 for top in fpga/build/*/hydra_*.sv; do
   line=$(grep -m1 '// UART:' "$top" || true)

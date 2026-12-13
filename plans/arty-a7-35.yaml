@@ -14,7 +14,8 @@ sources:
   - mom/rtl/hydra_tt_spi.sv
   - mom/rtl/hydra_tt_regs.sv
   - mom/hydra_mom_pins.sv
-  - fpga/rtl/hydra_fpga_uart.sv
+  - fpga/rtl/hydra_fpga_uart_rx.sv
+  - fpga/rtl/hydra_fpga_uart_tx.sv
   - fpga/rtl/hydra_fpga_bridge.sv
   - fpga/rtl/hydra_fpga_tt_harness.sv
 sys_hz: 25000000

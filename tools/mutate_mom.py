@@ -51,6 +51,15 @@ MUTATIONS = [
      "              (HAS_MEM && (rx_d == 8'h4D || rx_d == 8'h52))) st <= S_ARG;",
      "              (rx_d == 8'h4D || rx_d == 8'h52)) st <= S_ARG;",
      "harness"),
+    # the reset strap without a waiver (v73): sampled through strap_win, held by the bridge one clock longer
+    ("STRAP-01 the strap window never closes: the pins keep rewriting the personality", "mom/hydra_mom_pins.sv",
+     "    else        strap_win <= 1'b0;",
+     "    else        strap_win <= 1'b1;",
+     "harness"),
+    ("STRAP-02 the bridge withdraws the strap as the tile leaves reset", "fpga/rtl/hydra_fpga_bridge.sv",
+     "      strap_hold <= (rst_cnt == 5'd1);",
+     "      strap_hold <= 1'b0;",
+     "harness"),
     # The second host path (Basys 3 image, 2026-10-17): each host must get its
     # own replies only, and a command must hear only the host that started it.
     ("JTAG-01 replies to a JTAG command also sent on the serial line", "fpga/rtl/hydra_fpga_bridge.sv",
@@ -225,8 +234,8 @@ MUTATIONS = [
      "          tx_bits <= 4'd10; tx_count <= '0;",
      "cpu-uart"),
     ("LED-01 the LEDS register's high byte never written", "sys/rtl/hydra_engine_cpu.sv",
-     "        if (dcache_we[1]) gpio_out[15:8] <= dcache_din[15:8];",
-     "        if (1'b0) gpio_out[15:8] <= dcache_din[15:8];",
+     "        if (dcache_we[1]) leds_q[15:8] <= dcache_din[15:8];",
+     "        if (1'b0) leds_q[15:8] <= dcache_din[15:8];",
      "cpu-uart"),
     ("I2C-10 OWNER (0x0D) never written", "common/rtl/hydra_i2c_gpio.sv",
      "                  8'h0D: owner               <= sh[1:0];",
@@ -266,6 +275,93 @@ MUTATIONS = [
      "          if (dcache_addr == MMIO_DESC_HI) disp_wd[64 + 8*b +: 8] <= dcache_din[8*b +: 8];",
      "          if (dcache_addr == MMIO_DESC_HI) disp_wd[8*b +: 8] <= dcache_din[8*b +: 8];",
      "systile-disp"),
+    ("DP-05 the device window back to Sixfold's 256 bytes: port stores reach RAM", "sys/rtl/hydra_engine_cpu.sv",
+     "  wire        is_dev = (dcache_addr[63:12] == DEV_BASE[63:12]);",
+     "  wire        is_dev = (dcache_addr[63:8] == DEV_BASE[63:8]);",
+     "systile-disp"),
+    # the CPU's console receiver and its interrupt (v73)
+    ("RX-01 no glitch filter: a low pulse shorter than half a bit starts a frame", "sys/rtl/hydra_engine_cpu.sv",
+     "          if (rx_pin) rx_on <= 1'b0;                  // a glitch, not a start bit",
+     "          if (1'b0) rx_on <= 1'b0;                  // a glitch, not a start bit",
+     "cpu-rx"),
+    ("RX-02 data bits shifted in most significant first", "sys/rtl/hydra_engine_cpu.sv",
+     "          rx_sh <= {rx_pin, rx_sh[7:1]}; rx_n <= rx_n + 4'd1;",
+     "          rx_sh <= {rx_sh[6:0], rx_pin}; rx_n <= rx_n + 4'd1;",
+     "cpu-rx"),
+    ("RX-03 a break is not waited out: the held-low line starts frames", "sys/rtl/hydra_engine_cpu.sv",
+     "          if (!rx_pin) begin rx_bad <= rx_bad + {7'd0, rx_bad != 8'hFF}; rx_brk <= 1'b1; end",
+     "          if (!rx_pin) begin rx_bad <= rx_bad + {7'd0, rx_bad != 8'hFF}; rx_brk <= 1'b0; end",
+     "cpu-rx"),
+    ("RX-04 the external interrupt never reaches the core", "sys/rtl/hydra_engine_cpu.sv",
+     ".EXTERNAL_INTERRUPT_LINE(ext_irq),",
+     ".EXTERNAL_INTERRUPT_LINE(1'b0),",
+     "cpu-rx"),
+    ("RX-05 the interrupt ignores its enable", "sys/rtl/hydra_engine_cpu.sv",
+     "  wire ext_irq = |(irq_en & irq_pend);",
+     "  wire ext_irq = |irq_pend;",
+     "cpu-rx"),
+    ("RX-06 a full queue overwrites instead of counting the byte lost", "sys/rtl/hydra_engine_cpu.sv",
+     "          else if (rq_full) rx_lost <= rx_lost + {7'd0, rx_lost != 8'hFF};",
+     "          else if (1'b0) rx_lost <= rx_lost + {7'd0, rx_lost != 8'hFF};",
+     "cpu-rx"),
+    ("RX-07 the start bit is not checked at its middle but a whole bit in", "sys/rtl/hydra_engine_cpu.sv",
+     "  wire [15:0] rx_span = (rx_n == 4'd0) ? {1'b0, uart_div[15:1]} : uart_div;",
+     "  wire [15:0] rx_span = uart_div;",
+     "cpu-rx"),
+    # the CPU's SPI controller (v73)
+    ("SPI-01 MISO sampled on the falling edge instead of the rising one", "sys/rtl/hydra_engine_cpu.sv",
+     "            spi_sck <= 1'b1; spi_rx <= {spi_rx[6:0], spi_miso};       // rising edge: sample",
+     "            spi_sck <= 1'b1;       // rising edge: sample",
+     "cpu-spi"),
+    ("SPI-02 least significant bit first on MOSI", "sys/rtl/hydra_engine_cpu.sv",
+     "    spi_pins[SPI_MOSI] = spi_tx[7];",
+     "    spi_pins[SPI_MOSI] = spi_tx[0];",
+     "cpu-spi"),
+    ("SPI-03 the divider is ignored: one clock per half period", "sys/rtl/hydra_engine_cpu.sv",
+     "        if (spi_cnt + 8'd1 >= spi_div) begin",
+     "        if (1'b1) begin",
+     "cpu-spi"),
+    ("SPI-04 a byte of seven bits", "sys/rtl/hydra_engine_cpu.sv",
+     "            if (spi_n == 3'd7) spi_busy <= 1'b0;",
+     "            if (spi_n == 3'd6) spi_busy <= 1'b0;",
+     "cpu-spi"),
+    ("SPI-05 CS is not the program's: it stays high", "sys/rtl/hydra_engine_cpu.sv",
+     "    spi_pins[SPI_CS]   = spi_cs;",
+     "    spi_pins[SPI_CS]   = 1'b1;",
+     "cpu-spi"),
+    ("SPI-06 busy never reads back: the program reads before the byte is in", "sys/rtl/hydra_engine_cpu.sv",
+     "                       : (dcache_addr == MMIO_SPI_DATA) ? {55'd0, spi_busy, spi_rx}",
+     "                       : (dcache_addr == MMIO_SPI_DATA) ? {55'd0, 1'b0, spi_rx}",
+     "cpu-spi"),
+    ("SPI-07 the pins stay the controller's when it is disabled", "sys/rtl/hydra_engine_cpu.sv",
+     "    pins = spi_en ? spi_pins : leds_q;",
+     "    pins = spi_pins;",
+     "cpu-spi"),
+    # the CPU's two PWM channels (v73)
+    ("PWM-01 a new duty takes effect at once: the running period is cut short", "sys/rtl/hydra_engine_cpu.sv",
+     "          pwm_out <= {pwm_en[1] && (pwm_cnt + 16'd1 < pwm_d1_q), pwm_en[0] && (pwm_cnt + 16'd1 < pwm_d0_q)};",
+     "          pwm_out <= {pwm_en[1] && (pwm_cnt + 16'd1 < pwm_d1), pwm_en[0] && (pwm_cnt + 16'd1 < pwm_d0)};",
+     "cpu-pwm"),
+    ("PWM-02 one clock too many high per period", "sys/rtl/hydra_engine_cpu.sv",
+     "          pwm_out <= {pwm_en[1] && (pwm_cnt + 16'd1 < pwm_d1_q), pwm_en[0] && (pwm_cnt + 16'd1 < pwm_d0_q)};",
+     "          pwm_out <= {pwm_en[1] && (pwm_cnt + 16'd1 <= pwm_d1_q), pwm_en[0] && (pwm_cnt + 16'd1 <= pwm_d0_q)};",
+     "cpu-pwm"),
+    ("PWM-03 the period one clock long", "sys/rtl/hydra_engine_cpu.sv",
+     "        if (pwm_cnt + 16'd1 >= pwm_per_q) begin",
+     "        if (pwm_cnt >= pwm_per_q) begin",
+     "cpu-pwm"),
+    ("PWM-04 the channels swap duties", "sys/rtl/hydra_engine_cpu.sv",
+     "        if (dcache_we[2]) pwm_d1[7:0]  <= dcache_din[23:16];",
+     "        if (dcache_we[2]) pwm_d0[7:0]  <= dcache_din[23:16];",
+     "cpu-pwm"),
+    ("PWM-05 the pin stays a LEDS bit: channel 0 never reaches it", "sys/rtl/hydra_engine_cpu.sv",
+     "    if (pwm_en[0]) pins[PWM0] = pwm_out[0];",
+     "    if (1'b0) pins[PWM0] = pwm_out[0];",
+     "cpu-pwm"),
+    ("PWM-06 a duty of zero still gives one high clock at the wrap", "sys/rtl/hydra_engine_cpu.sv",
+     "          pwm_out <= {pwm_en[1] && (pwm_d1 != 16'd0), pwm_en[0] && (pwm_d0 != 16'd0)};",
+     "          pwm_out <= {pwm_en[1], pwm_en[0]};",
+     "cpu-pwm"),
     # secure boot of the chip's CPU
     ("SB-01 the digest is not compared: any image verifies", "sec/rtl/hydra_secure_boot.sv",
      "            if (digest == GOLDEN) verified <= 1'b1;",
@@ -325,6 +421,13 @@ def passes(tree, target):
 
 
 def main():
+    # optional label prefixes (python3 tools/mutate_mom.py DP- STRAP-) run only those mutations, with the
+    # baseline of their own targets; with no arguments every mutation runs, as make mutate does
+    global MUTATIONS
+    if len(sys.argv) > 1:
+        MUTATIONS = [m for m in MUTATIONS if m[0].startswith(tuple(sys.argv[1:]))]
+        if not MUTATIONS:
+            sys.exit(f"mutate_mom: no mutation label starts with {' or '.join(sys.argv[1:])}")
     targets = sorted({m[4] for m in MUTATIONS})
     for label, f, old, _, _ in MUTATIONS:
         n = (ROOT / f).read_text().count(old)
@@ -355,7 +458,8 @@ def main():
         if survived:
             print(f"=== {survived} MUTATION(S) SURVIVED ===")
             sys.exit(1)
-        print(f"=== ALL {len(MUTATIONS)} DISPATCHER, BRIDGE AND GPU MUTATIONS KILLED ===")
+        sel = " SELECTED" if len(sys.argv) > 1 else ""
+        print(f"=== ALL {len(MUTATIONS)}{sel} DISPATCHER, BRIDGE AND GPU MUTATIONS KILLED ===")
 
 
 if __name__ == "__main__":

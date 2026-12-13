@@ -25,7 +25,7 @@ ORDER = ["ulx3s-85f", "ecp5-evn-selftest", "ecp5-evn", "ecp5-evn-sys", "ecp5-evn
 
 # (source module, block label, caption, colour token): the order is the order a command passes through them
 BLOCKS = [
-    ("hydra_fpga_uart",     "UART",            "{baud} 8N1",      "control"),
+    ("hydra_fpga_uart_rx",  "UART",            "{baud} 8N1",      "control"),
     ("hydra_fpga_bridge",   "Serial bridge",   "cmd to SPI",      "control"),
     ("hydra_fpga_selftest", "Self-test",       "first light",     "ok"),
     ("hydra_tt_spi",        "SPI slave",       "mode 0",          "control"),

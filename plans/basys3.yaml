@@ -26,7 +26,8 @@ sources:
   - mom/hydra_mom_pins.sv
   - dbg/rtl/hydra_jtag_tap.sv
   - dbg/rtl/hydra_jtag_bridge.sv
-  - fpga/rtl/hydra_fpga_uart.sv
+  - fpga/rtl/hydra_fpga_uart_rx.sv
+  - fpga/rtl/hydra_fpga_uart_tx.sv
   - fpga/rtl/hydra_fpga_bridge.sv
   - fpga/rtl/hydra_fpga_jtag_host.sv
   - fpga/rtl/hydra_fpga_tt_jtag_harness.sv

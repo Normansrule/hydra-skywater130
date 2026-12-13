@@ -61,7 +61,7 @@
 module hydra_abi_v2
   import mom_pkg::*;
 #(
-  parameter int unsigned NENG = ENG_N_CHIP,
+  parameter int unsigned NENG = 6,                  // the chip's slots: mom_pkg's five and the GPU
   parameter int unsigned NCTX = 16,
   parameter logic [7:0]  PRESENT = 8'b0011_1111    // slots that exist on this chip
 ) (

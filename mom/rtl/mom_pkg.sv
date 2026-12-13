@@ -41,11 +41,11 @@ package mom_pkg;
   // one-hot valid mask and iterates over it when finding the argmin. ENG_N
   // is the DEFAULT count: the Tiny Tapeout tile uses it (five slots); the
   // SkyWater chip instantiates mom_top with NENG = 6, which adds the GPU slot
-  // and its row in mom_param_rom.sv (2026-10-18). Engine IDs are 3 bits, so
-  // NENG may grow to 8 without changing a port.
+  // and its row in mom_param_rom.sv (2026-10-18); that count is the chip's
+  // own (sys/rtl/hydra_abi_v2.sv), not a constant of this shared package.
+  // Engine IDs are 3 bits, so NENG may grow to 8 without changing a port.
   // -------------------------------------------------------------------------
   localparam int unsigned ENG_N = 5;
-  localparam int unsigned ENG_N_CHIP = 6;
 
   typedef enum logic [2:0] {
     // Dispatch slots. The comment says what is BUILT in the parent

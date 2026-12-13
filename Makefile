@@ -29,7 +29,7 @@ provenance:                   ## which board bitstreams were built from the curr
 	@for d in fpga/build/*/; do grep -q '^provenance:' $$d/Makefile 2>/dev/null || continue; \
 	  $(MAKE) -s --no-print-directory -C $$d provenance 2>/dev/null || true; done
 
-verify: check-deps site-check readme-check tt-ready rst-sync-copy tile-shared lint basys3-selftest check-tile cost-mux cost-cal keyvault mailbox sha256 sha256-stream measure pcr selftest xsec jtag jtag-bridge padmux xbar xbar-bound tpu simd ntt ntt-moduli dma dma-simd dma-ntt memboard system systile systile-tpu systile-mem systile-two tile diff harness jtag-harness gpu systile-gpu select-proof abi-v2 systile-abi cpu-quick systile-cpu cpu-uart cpu-fence cpu-xcompute systile-disp secure-boot systile-boot i2c-gpio sky130 sky130-mcu tools boards bind uart-baud isa-check
+verify: check-deps site-check readme-check tt-ready rst-sync-copy tile-shared lint basys3-selftest check-tile cost-mux cost-cal keyvault mailbox sha256 sha256-stream measure pcr selftest xsec jtag jtag-bridge padmux xbar xbar-bound tpu simd ntt ntt-moduli dma dma-simd dma-ntt memboard system systile systile-tpu systile-mem systile-two tile diff harness jtag-harness gpu systile-gpu select-proof abi-v2 systile-abi cpu-quick systile-cpu cpu-uart cpu-rx cpu-spi cpu-pwm cpu-fence cpu-xcompute systile-disp secure-boot systile-boot i2c-gpio sky130 sky130-mcu tools boards bind uart-baud isa-check
 	@echo "=== all checks passed ==="
 
 # All three targets from the one source, in one command. Each depends on the
@@ -137,7 +137,7 @@ tt-ready-full:                ## the same, plus synthesis and the tile tests
 	python3 tools/tt_ready.py --full
 
 basys3-selftest:              ## Basys 3 bring-up image: banner, hex display, 16 LEDs, 5 buttons
-	sv2v fpga/rtl/hydra_fpga_uart.sv fpga/rtl/hydra_fpga_selftest.sv \
+	sv2v fpga/rtl/hydra_fpga_uart_rx.sv fpga/rtl/hydra_fpga_uart_tx.sv fpga/rtl/hydra_fpga_selftest.sv \
 	  fpga/rtl/hydra_basys3_selftest.sv > $(SIMTMP)/hydra_b3.v
 	iverilog -g2012 -o $(SIMTMP)/hydra_b3 $(SIMTMP)/hydra_b3.v fpga/tb_basys3_selftest.sv
 	@$(SIM) --show 'PASS|FAIL' -- vvp -n $(SIMTMP)/hydra_b3
@@ -151,7 +151,7 @@ flash-basys3:                 ## load the Basys 3 bring-up image (volatile)
 	openFPGALoader -b basys3 fpga/build/basys3-selftest/hydra_basys3_selftest.bit
 
 selftest:                     ## board bring-up image: sweep, switches, pattern, serial
-	sv2v fpga/rtl/hydra_fpga_uart.sv fpga/rtl/hydra_fpga_selftest.sv > $(SIMTMP)/hydra_selftest.v
+	sv2v fpga/rtl/hydra_fpga_uart_rx.sv fpga/rtl/hydra_fpga_uart_tx.sv fpga/rtl/hydra_fpga_selftest.sv > $(SIMTMP)/hydra_selftest.v
 	iverilog -g2012 -o $(SIMTMP)/hydra_selftest $(SIMTMP)/hydra_selftest.v fpga/tb_fpga_selftest.sv
 	@$(SIM) --show 'PASS|FAIL' -- vvp -n $(SIMTMP)/hydra_selftest
 
@@ -516,6 +516,37 @@ cpu-uart:                     ## the CPU's console UART and LEDs: the printing p
 	  n=$$((n+1)); c=$$((c+$$(wc -c < $(SIMTMP)/cpuvec_u/$$p/console.txt))); done; \
 	  echo "PASS cpu-uart: $$n printing programs, $$c bytes, decoded from the UART pin equal to Sixfold's model's console"
 
+cpu-rx:                       ## the CPU's console receiver and its interrupt: polled and interrupt-driven echo vs sys/tb/uart_rx_model.py
+	@test -f $(SIXFOLD)/src/Riscv64.sv || { echo "FAIL cpu-rx: $(SIXFOLD) missing"; exit 1; }
+	rm -rf $(SIMTMP)/cpurx && node tools/cpu_rx_prog.mjs $(SIXFOLD) $(SIMTMP)/cpurx > /dev/null
+	python3 sys/tb/uart_rx_model.py $(SIMTMP)/cpurx
+	iverilog -g2012 -o $(SIMTMP)/hydra_cpu_rx $(SIXFOLD_RTL) sys/rtl/hydra_engine_cpu.sv sys/tb/tb_hydra_engine_cpu_rx.sv 2>&1 | 	  { grep -v -e 'sorry: constant selects' || true; }
+	iverilog -g2012 -Ptb_hydra_engine_cpu_rx.CACHED=1 -o $(SIMTMP)/hydra_cpu_rx_c $(SIXFOLD_CACHED_RTL) sys/rtl/hydra_engine_cpu.sv 	  sys/tb/tb_hydra_engine_cpu_rx.sv 2>&1 | { grep -v -e 'sorry: constant selects' -e 'sorry: Case unique' || true; }
+	$(SIM) --show '^(PASS|FAIL|  )' -- vvp -n $(SIMTMP)/hydra_cpu_rx +dir=$(SIMTMP)/cpurx
+	$(SIM) --show '^(PASS|FAIL|  )' -- vvp -n $(SIMTMP)/hydra_cpu_rx_c +dir=$(SIMTMP)/cpurx
+
+cpu-spi:                      ## the CPU's SPI controller: 16 bytes each way with a mode 0 target, vs sys/tb/spi_model.py
+	@test -f $(SIXFOLD)/src/Riscv64.sv || { echo "FAIL cpu-spi: $(SIXFOLD) missing"; exit 1; }
+	rm -rf $(SIMTMP)/cpuspi && node tools/cpu_spi_prog.mjs $(SIXFOLD) $(SIMTMP)/cpuspi > /dev/null
+	python3 sys/tb/spi_model.py $(SIMTMP)/cpuspi
+	iverilog -g2012 -o $(SIMTMP)/hydra_cpu_spi $(SIXFOLD_RTL) sys/rtl/hydra_engine_cpu.sv sys/tb/tb_hydra_engine_cpu_spi.sv 2>&1 | \
+	  { grep -v -e 'sorry: constant selects' || true; }
+	iverilog -g2012 -Ptb_hydra_engine_cpu_spi.CACHED=1 -o $(SIMTMP)/hydra_cpu_spi_c $(SIXFOLD_CACHED_RTL) sys/rtl/hydra_engine_cpu.sv \
+	  sys/tb/tb_hydra_engine_cpu_spi.sv 2>&1 | { grep -v -e 'sorry: constant selects' -e 'sorry: Case unique' || true; }
+	$(SIM) --show '^(PASS|FAIL)' -- vvp -n $(SIMTMP)/hydra_cpu_spi +dir=$(SIMTMP)/cpuspi
+	$(SIM) --show '^(PASS|FAIL)' -- vvp -n $(SIMTMP)/hydra_cpu_spi_c +dir=$(SIMTMP)/cpuspi
+
+cpu-pwm:                      ## the CPU's two PWM channels: duties changed while running, cut into runs, vs sys/tb/pwm_model.py
+	@test -f $(SIXFOLD)/src/Riscv64.sv || { echo "FAIL cpu-pwm: $(SIXFOLD) missing"; exit 1; }
+	rm -rf $(SIMTMP)/cpupwm && mkdir -p $(SIMTMP)/cpupwm
+	node tools/cpu_pwm_prog.mjs $(SIXFOLD) $(SIMTMP)/cpupwm $$(python3 sys/tb/pwm_model.py $(SIMTMP)/cpupwm) > /dev/null
+	iverilog -g2012 -o $(SIMTMP)/hydra_cpu_pwm $(SIXFOLD_RTL) sys/rtl/hydra_engine_cpu.sv sys/tb/tb_hydra_engine_cpu_pwm.sv 2>&1 | \
+	  { grep -v -e 'sorry: constant selects' || true; }
+	iverilog -g2012 -Ptb_hydra_engine_cpu_pwm.CACHED=1 -o $(SIMTMP)/hydra_cpu_pwm_c $(SIXFOLD_CACHED_RTL) sys/rtl/hydra_engine_cpu.sv \
+	  sys/tb/tb_hydra_engine_cpu_pwm.sv 2>&1 | { grep -v -e 'sorry: constant selects' -e 'sorry: Case unique' || true; }
+	$(SIM) --show '^(PASS|FAIL|  )' -- vvp -n $(SIMTMP)/hydra_cpu_pwm +dir=$(SIMTMP)/cpupwm
+	$(SIM) --show '^(PASS|FAIL|  )' -- vvp -n $(SIMTMP)/hydra_cpu_pwm_c +dir=$(SIMTMP)/cpupwm
+
 cpu-netlist:                  ## the cached CPU after yosys infers its memories (caches, block memory): every program vs the cached model
 	@mkdir -p build/cpu_synth $(SIMTMP)/cpu_netlist
 	@test -d $(SIMTMP)/cpuvec_c || node tools/cpu_vectors.mjs $(SIXFOLD) $(SIMTMP)/cpuvec_c > /dev/null
@@ -607,7 +638,7 @@ systile-disp:                 ## the CPU hands work to the scheduler through its
 
 harness:                      ## the PC protocol, end to end
 	cd fpga && sv2v ../mom/rtl/*.sv ../mom/hydra_mom_pins.sv ../common/rtl/hydra_rst_sync.sv \
-	  rtl/hydra_fpga_uart.sv rtl/hydra_fpga_bridge.sv \
+	  rtl/hydra_fpga_uart_rx.sv rtl/hydra_fpga_uart_tx.sv rtl/hydra_fpga_bridge.sv \
 	  rtl/hydra_fpga_tt_harness.sv > $(SIMTMP)/hydra_harness.v && \
 	  iverilog -g2012 -o $(SIMTMP)/hydra_harness $(SIMTMP)/hydra_harness.v tb_fpga_harness.sv && \
 	  $(SIM) --tail 2 -- vvp -n $(SIMTMP)/hydra_harness
@@ -615,7 +646,7 @@ harness:                      ## the PC protocol, end to end
 jtag-harness:                 ## two host paths (UART and JTAG) into one tile, each alone and together
 	cd fpga && sv2v ../mom/rtl/*.sv ../mom/hydra_mom_pins.sv ../common/rtl/hydra_rst_sync.sv \
 	  ../dbg/rtl/hydra_jtag_tap.sv ../dbg/rtl/hydra_jtag_bridge.sv \
-	  rtl/hydra_fpga_uart.sv rtl/hydra_fpga_bridge.sv rtl/hydra_fpga_jtag_host.sv \
+	  rtl/hydra_fpga_uart_rx.sv rtl/hydra_fpga_uart_tx.sv rtl/hydra_fpga_bridge.sv rtl/hydra_fpga_jtag_host.sv \
 	  rtl/hydra_fpga_tt_jtag_harness.sv > $(SIMTMP)/hydra_jharness.v && \
 	  iverilog -g2012 -o $(SIMTMP)/hydra_jharness $(SIMTMP)/hydra_jharness.v tb_fpga_jtag_harness.sv && \
 	  $(SIM) --tail 4 -- vvp -n $(SIMTMP)/hydra_jharness
@@ -714,7 +745,7 @@ memboard:                     ## the whole path over the serial port
 	sv2v mom/rtl/*.sv common/rtl/mom_xbar.sv engines/tpu/rtl/*.sv \
 	  engines/simd/rtl/*.sv mem/rtl/*.sv sys/rtl/hydra_engine_tpu.sv \
 	  sys/rtl/hydra_engine_simd.sv sys/rtl/hydra_engine_tpu_dma.sv \
-	  sys/rtl/hydra_sys_tile.sv fpga/rtl/hydra_fpga_uart.sv \
+	  sys/rtl/hydra_sys_tile.sv fpga/rtl/hydra_fpga_uart_rx.sv fpga/rtl/hydra_fpga_uart_tx.sv \
 	  fpga/rtl/hydra_fpga_bridge.sv fpga/rtl/hydra_fpga_mem_harness.sv \
 	  fpga/tb_fpga_mem.sv > $(SIMTMP)/hydra_memboard.v
 	iverilog -g2012 -o $(SIMTMP)/hydra_memboard $(SIMTMP)/hydra_memboard.v
@@ -780,7 +811,7 @@ systile-tpu:                  ## the dispatcher scheduling the REAL array
 	iverilog -g2012 -o $(SIMTMP)/hydra_systile_tpu $(SIMTMP)/hydra_systile_tpu.v
 	$(SIM) --tail 4 -- vvp -n $(SIMTMP)/hydra_systile_tpu
 
-lint-fpga:                    ## Verilator -Wall on every FPGA image (plans/*.yaml), waivers in tools/lint/waivers_fpga.vlt
+lint-fpga:                    ## Verilator -Wall on every FPGA image (plans/*.yaml), no waivers
 	python3 tools/lint/lint_fpga.py
 
 lint:                         ## Verilator -Wall: the tile netlist, the OpenFrame chip and every FPGA image, zero warnings

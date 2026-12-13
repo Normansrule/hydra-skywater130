@@ -13,7 +13,8 @@ read_verilog -sv ../../../mom/rtl/hydra_tt_regs.sv
 read_verilog -sv ../../../mom/hydra_mom_pins.sv
 read_verilog -sv ../../../dbg/rtl/hydra_jtag_tap.sv
 read_verilog -sv ../../../dbg/rtl/hydra_jtag_bridge.sv
-read_verilog -sv ../../../fpga/rtl/hydra_fpga_uart.sv
+read_verilog -sv ../../../fpga/rtl/hydra_fpga_uart_rx.sv
+read_verilog -sv ../../../fpga/rtl/hydra_fpga_uart_tx.sv
 read_verilog -sv ../../../fpga/rtl/hydra_fpga_bridge.sv
 read_verilog -sv ../../../fpga/rtl/hydra_fpga_jtag_host.sv
 read_verilog -sv ../../../fpga/rtl/hydra_fpga_tt_jtag_harness.sv

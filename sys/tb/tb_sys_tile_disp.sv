@@ -13,7 +13,10 @@
 //   3  the program's job forced to the CPU is refused by the version-2 front
 //      end (no eligible engine), before it can reach the scheduler
 //   4  the program halts with TOHOST 1 and a0 = its STATUS word: 1 dispatched,
-//      1 completed, 1 refused with code 7, no tags outstanding, nothing waiting
+//      1 completed, 1 refused with code 7, no tags outstanding, nothing waiting;
+//      before halting it reads the RAM under the port's addresses
+//      (0x100..0x11F) and finds it still zero (TOHOST 4 if a port store
+//      reached memory)
 // =============================================================================
 //
 // Six slots: the Sixfold CPU on 0, the memory-fed array on 2, the Pixelstorm
@@ -200,7 +203,7 @@ module tb_sys_tile_disp;
     end else $display("3 the program's job forced to the CPU itself was refused at the front end (no eligible engine)");
     // 4. how the program ended
     ctl_read(4'd4, st);
-    if (st[31:30] !== 2'd0 || st[29:0] !== 30'd1) begin errors++; $display("FAIL 4: CPU status %0d TOHOST %0d (2 = timeout, 3 = wrong refusal code)", st[31:30], st[29:0]); end
+    if (st[31:30] !== 2'd0 || st[29:0] !== 30'd1) begin errors++; $display("FAIL 4: CPU status %0d TOHOST %0d (2 = timeout, 3 = wrong refusal code, 4 = the port's stores reached memory)", st[31:30], st[29:0]); end
     ctl(4'd10, 32'd10); ctl_read(4'd2, lo); ctl_read(4'd3, hi);
     if ({hi, lo} !== {16'h0000, 16'd1, 8'd1, 4'd0, 4'd7, 8'd1, 8'd0}) begin
       errors++; $display("FAIL 4: STATUS seen by the program %016x, expected %016x", {hi, lo}, {16'h0000, 16'd1, 8'd1, 4'd0, 4'd7, 8'd1, 8'd0});

@@ -58,13 +58,15 @@
  * LEGACY (default): the v1 pin map above, unchanged. Every v1 test runs
  *   unmodified against v2, and tb_v1_v2_diff compares v2 against the v1 RTL
  *   pin-for-pin on random stimulus.
- * REGISTER: hold ui_in[7:4] = 4'hA while rst_n is low. Then
+ * REGISTER: hold ui_in[7:4] = 4'hA while rst_n is low and for one clock
+ *   after it rises (v73). Then
  *   ui_in[0] SCK   ui_in[1] COPI   ui_in[2] CSn     (SPI mode 0, <= clk/8)
  *   uo_out[0] CIPO  uo_out[1] IRQ  uo_out[4:2] engine  uo_out[5] dispatched
  *   uo_out[6] any_busy  uo_out[7] ready     uio_out = {margin, tag} as v1
  *   and the whole mom_top interface is reachable: see hydra_tt_regs.sv.
- * The strap is sampled on every clock while reset is held, so it needs no
- * reset value of its own and is stable from the first cycle after reset.
+ * The strap is sampled on every clock while reset is held and on the first
+ * clock after, so it needs no reset value of its own and is stable from the
+ * second cycle after reset, before the synchronised reset releases the rest.
  * A host that holds ui_in at 0 through reset (every v1 test, and the
  * demoboard default) gets LEGACY. 4'hA was chosen because a v1 host never
  * drives ui_in[7:4] during reset.
@@ -126,8 +128,8 @@ module hydra_mom_pins
   // moment rst_n falls and releases only after STAGES clean clock edges.
   // Recovery checks now start at a REGISTER, inside the clock domain.
   //
-  // The mode strap is the one deliberate exception: it is sampled from the
-  // raw pin while reset is held, which is when the strap is valid.
+  // The mode strap is sampled while reset is held, through a window flop
+  // that rst_n resets asynchronously (Personality strap, below).
   wire rst_n_sync;
   hydra_rst_sync #(.STAGES(2)) u_rst_sync (
     .clk(clk), .arst_n(rst_n), .scan_mode(1'b0), .scan_rst_n(1'b1),
@@ -140,9 +142,19 @@ module hydra_mom_pins
   // ---------------------------------------------------------------------------
   // Personality strap.
   // ---------------------------------------------------------------------------
-  logic reg_mode;
+  // strap_win is 1 while rst_n is low (set asynchronously by it) and clears
+  // at the first clock edge after rst_n rises, so the strap is sampled on
+  // every edge while reset is held and on that first edge too: the host
+  // holds ui_in[7:4] for one clock after it releases rst_n. Before v73 the
+  // strap flop used rst_n itself as its enable, the same net that is the
+  // asynchronous input of the reset synchroniser (Verilator SYNCASYNCNET,
+  // waived until then); now rst_n is only ever an asynchronous reset.
+  logic reg_mode, strap_win;
+  always_ff @(posedge clk or negedge rst_n)
+    if (!rst_n) strap_win <= 1'b1;
+    else        strap_win <= 1'b0;
   always_ff @(posedge clk)
-    if (!rst_n) reg_mode <= (ui_in[7:4] == 4'hA);
+    if (strap_win) reg_mode <= (ui_in[7:4] == 4'hA);
 
   // =========================================================================
   // LEGACY front end -- identical to v1

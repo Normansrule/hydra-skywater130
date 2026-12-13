@@ -7,7 +7,7 @@
 },
 "pkg":{
 "file":"tt/tile/src/rtl/mom_pkg.sv",
-"sha256":"c54a261232967838"
+"sha256":"9972ef8c93f34fe0"
 },
 "netlist":{
 "file":"~/src/tinytapeout-hydra/runs/keep-m30wire/final/pnl/tt_um_hydra_mom.pnl.v",

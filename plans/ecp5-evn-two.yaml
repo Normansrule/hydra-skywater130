@@ -18,7 +18,8 @@ sources:
   - mom/rtl/hydra_tt_spi.sv
   - mom/rtl/hydra_tt_regs.sv
   - mom/hydra_mom_pins.sv
-  - fpga/rtl/hydra_fpga_uart.sv
+  - fpga/rtl/hydra_fpga_uart_rx.sv
+  - fpga/rtl/hydra_fpga_uart_tx.sv
   - common/rtl/mom_xbar.sv
   - engines/tpu/rtl/tpu_pkg.sv
   - engines/tpu/rtl/tpu_pe.sv

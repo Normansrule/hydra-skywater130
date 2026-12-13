@@ -159,8 +159,14 @@ module hydra_fpga_bridge #(
   assign reg_mode_o = strap_reg;
 
   // Tile pins: reset strap, PIN mode, or SPI from the bridge.
+  // The tile's reset and the strap's hold come from flip-flops. tile_rst_n
+  // was rst_n & (rst_cnt == 0), a decode of a counter that can glitch through
+  // zero on a 16 -> 15 step and used as an asynchronous reset (the same
+  // fault v72 removed from the JTAG TAP). The strap is held one clock past
+  // the release (strap_hold), as hydra_mom_pins samples it then too (v73).
+  logic tile_rst_q, strap_hold;
   always_comb begin
-    if (rst_cnt != 0)       ui_in = strap_reg ? 8'hA4 : 8'h00;
+    if (rst_cnt != 0 || strap_hold) ui_in = strap_reg ? 8'hA4 : 8'h00;
     else if (pin_mode)      ui_in = pin_ui;
     else if (strap_reg)     ui_in = {5'b0, csn, copi, sck};
     // In the legacy personality the SPI idle pattern must NOT reach the pins:
@@ -169,7 +175,7 @@ module hydra_fpga_bridge #(
     // released (caught by tb_fpga_harness, session 179).
     else                    ui_in = 8'h00;
   end
-  assign tile_rst_n = rst_n & (rst_cnt == 0);
+  assign tile_rst_n = tile_rst_q;
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -178,12 +184,15 @@ module hydra_fpga_bridge #(
       pin_mode <= 1'b0; strap_reg <= DEFAULT_REG; pin_ui <= '0; pin_level <= '0;
       sck <= 1'b0; copi <= 1'b0; csn <= 1'b1;
       rep_len <= '0; rep_idx <= '0; tx_start <= 1'b0; tx_d <= '0; src_j <= 1'b0;
-      rst_cnt <= 5'd16;
+      rst_cnt <= 5'd16; tile_rst_q <= 1'b0; strap_hold <= 1'b0;
       for (int i = 0; i < 32; i++) buf_q[i] <= '0;
       for (int i = 0; i < 34; i++) rep_q[i] <= '0;
     end else begin
       tx_start <= 1'b0;
       if (rst_cnt != 0) rst_cnt <= rst_cnt - 5'd1;
+      // released at the edge the count reaches 0, when the decode released it
+      tile_rst_q <= (rst_cnt <= 5'd1);
+      strap_hold <= (rst_cnt == 5'd1);
 
       case (st)
         S_IDLE: if (rx_v) begin
@@ -210,6 +219,7 @@ module hydra_fpga_bridge #(
               pin_mode  <= 1'b0;
               csn <= 1'b1; sck <= 1'b0; copi <= 1'b0;
               rst_cnt   <= 5'd16;
+              tile_rst_q <= 1'b0;          // at once, as the strap reaches the pins at once
               rep_q[0] <= 8'h3C; rep_q[1] <= {7'd0, rx_d[0]};
               st <= S_RST;
             end
