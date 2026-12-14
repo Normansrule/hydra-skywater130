@@ -11,3 +11,7 @@ constraint files (Digilent, 1BitSquared/icebreaker-fpga, emard/ulx3s, Sipeed,
 Terasic via f32c). Those files are NOT redistributed here: each board file
 records the source URL and its SHA-256, and tools/import_boards.py downloads
 them on demand.
+
+tools/vendor/animejs/anime.umd.min.js is anime.js 5.0.1 by Julian Garnier,
+MIT licence (tools/vendor/animejs/LICENSE.md). It is inlined into
+docs/site/index.html by tools/atlas_anime.py, which checks its SHA-256.
