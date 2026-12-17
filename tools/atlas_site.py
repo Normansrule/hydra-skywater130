@@ -29,6 +29,8 @@ import atlas_ttfit               # noqa: E402
 import atlas_lens_view           # noqa: E402
 import atlas_blueprint           # noqa: E402
 import atlas_anime               # noqa: E402
+import atlas_review              # noqa: E402
+import atlas_schematic           # noqa: E402
 
 ATLAS = ROOT / "docs/atlas"
 REPO = "Normansrule/hydra-skywater130"
@@ -577,7 +579,7 @@ def render(metrics):
                   "; ".join(esc(p) for p in problems[:6]) + "</div>")
 
     return PAGE.format(
-        css=CSS + PERF_CSS + atlas_anime.CSS + atlas_boards.CSS + atlas_mfg.CSS + atlas_lens_view.CSS + '.bp-fig{margin:var(--sp-3) 0;overflow-x:auto;border-radius:12px}.bp-fig svg{display:block;width:100%;height:auto;min-width:980px}' + '.ttfit-fig{margin:var(--sp-3) 0 0}.ttfit{display:block;width:100%;height:auto;max-width:1200px}@media (max-width:760px){.ttfit-fig{overflow-x:auto}.ttfit{min-width:720px}}', js=JS + DIE_JS + FPGA_JS + NUM_JS + REVEAL_JS + LAMP_JS + atlas_boards.JS + MOTION_JS + PERF_JS + atlas_lens_view.JS + atlas_anime.JS, anime=atlas_anime.bundle(), switch=atlas_anime.section(cx), boards=atlas_boards.section(metrics), mfg=atlas_mfg.section(), mfg_intro=atlas_mfg.INTRO, ttfit=atlas_ttfit.site_svg(), lens=atlas_lens_view.section(), blueprint=atlas_blueprint.site_svg(), tt_slot='4×4',
+        css=CSS + PERF_CSS + atlas_anime.CSS + atlas_boards.CSS + atlas_mfg.CSS + atlas_lens_view.CSS + atlas_review.CSS + atlas_schematic.CSS + '.bp-fig{margin:var(--sp-3) 0;overflow-x:auto;border-radius:12px}.bp-fig svg{display:block;width:100%;height:auto;min-width:980px}' + '.ttfit-fig{margin:var(--sp-3) 0 0}.ttfit{display:block;width:100%;height:auto;max-width:1200px}@media (max-width:760px){.ttfit-fig{overflow-x:auto}.ttfit{min-width:720px}}', js=JS + DIE_JS + FPGA_JS + NUM_JS + REVEAL_JS + LAMP_JS + atlas_boards.JS + MOTION_JS + PERF_JS + atlas_lens_view.JS + atlas_anime.JS + atlas_review.JS + atlas_schematic.JS, anime=atlas_anime.bundle(), switch=atlas_anime.section(cx), boards=atlas_boards.section(metrics), mfg=atlas_mfg.section(), mfg_intro=atlas_mfg.INTRO, ttfit=atlas_ttfit.site_svg(), lens=atlas_lens_view.section(), blueprint=atlas_blueprint.site_svg(), review=atlas_review.section(metrics), schematic=atlas_schematic.section(), tt_slot='4×4',
         apps=atlas_mfg.applications((facts['sel']['c'] - facts['go']) if facts and facts.get('sel') else None,
                                     t_last.get('period_ns')), data=blob, light=T.css_vars(T.LIGHT) + ";--grain:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .02 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E\")",
         dark=T.css_vars(T.DARK) + ";--grain:none", fonts=fonts,
@@ -1451,7 +1453,7 @@ PAGE = """<!DOCTYPE html>
 <header class="top mask"><div class="wrap">
   <a class="brand" href="#overview"><svg aria-hidden="true"><use href="#i-mark"/></svg>HYDRA-130 <small>Silicon Atlas</small></a>
   <nav class="tabs" aria-label="Sections">
-    <a href="#overview">Overview</a><a href="#architecture">Architecture</a><a href="#layout">Physical layout</a>
+    <a href="#overview">Overview</a><a href="#architecture">Architecture</a><a href="#review">Design review</a><a href="#layout">Physical layout</a>
     <a href="#blocks">Blocks</a><a href="#demos">Demos</a><a href="#tile">Tiny Tapeout</a><a href="#lens">Lens</a>
     <a href="#boards">Boards</a><a href="#manufacturing">Manufacturing</a><a href="#build">Build</a><a href="#evidence">Evidence</a>
   </nav>
@@ -1546,6 +1548,7 @@ PAGE = """<!DOCTYPE html>
 
 <section class="panel wrap" id="architecture" aria-labelledby="h-arch">
   <h2 id="h-arch">Logical architecture</h2>
+  {schematic}
   <h3>The whole chip, as a blueprint</h3>
   <p>The OpenFrame chip in its microcontroller build, drawn from a Yosys elaboration of <code>sky130/rtl/hydra_openframe_top.sv</code> with the same sources <code>make sky130-mcu</code> simulates. Every block is an instance in that elaboration and every line a bus between two of them, counted bit by bit from the port that drives it; the dashed slots are the cross-bar's engine ports with no engine wired in this build. The frame and core are dimensioned from their layout files; the blocks themselves are not to scale.</p>
   <figure class="bp-fig" tabindex="0" aria-label="Chip blueprint; scroll sideways on a narrow screen">{blueprint}</figure>
@@ -1563,6 +1566,7 @@ PAGE = """<!DOCTYPE html>
   {views}
 </section>
 
+{review}
 <section class="panel wrap" id="layout" aria-labelledby="h-layout">
   <h2 id="h-layout">The tile's layout, wire by wire</h2>
   {phys_note}
