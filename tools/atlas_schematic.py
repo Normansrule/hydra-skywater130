@@ -154,13 +154,8 @@ def power(S, x, y, name, volts, up=True):
 
 # ---------------------------------------------------------------------------
 
-def build():
-    pads = pad_plan()
-    P = sys_params()
-    F = facts()
-    of, tt = F["openframe_core"], F["tt_tile"]
-    S = Sheet()
-    # frame, zones
+def frame(S):
+    """The sheet border with zone numbers and letters."""
     S.add(f'<rect class="frm" x="10" y="10" width="{W-20}" height="{H-20}"/><rect class="frm" x="30" y="30" width="{W-60}" height="{H-60}"/>')
     for i in range(8):
         x = 30 + (W - 60) * (i + .5) / 8
@@ -176,6 +171,28 @@ def build():
         if i:
             yy = 30 + (H - 60) * i / 6
             S.add(f'<path class="frm" d="M10 {yy} L30 {yy} M{W-30} {yy} L{W-10} {yy}"/>')
+
+
+
+def title_block(S, head, title, sha, sheet):
+    tbx, tby, tbw, tbh = W - 450, H - 140, 420, 110
+    S.add(f'<rect class="tb" x="{tbx}" y="{tby}" width="{tbw}" height="{tbh}"/>'
+          f'<path class="tb" d="M{tbx} {tby+30} L{tbx+tbw} {tby+30} M{tbx} {tby+60} L{tbx+tbw} {tby+60} M{tbx} {tby+85} L{tbx+tbw} {tby+85} M{tbx+280} {tby+60} L{tbx+280} {tby+tbh}"/>')
+    S.text(tbx + 8, tby + 21, head, "tt")
+    S.text(tbx + 8, tby + 50, title, "tbt")
+    S.text(tbx + 8, tby + 77, f"Source sha256 {sha}…", "tbt")
+    S.text(tbx + 8, tby + 102, "Drawn by tools/atlas_schematic.py", "tbt")
+    S.text(tbx + 288, tby + 77, "Size: A2", "tbt")
+    S.text(tbx + 288, tby + 102, f"Sheet: {sheet}", "tbt")
+
+
+def build():
+    pads = pad_plan()
+    P = sys_params()
+    F = facts()
+    of, tt = F["openframe_core"], F["tt_tile"]
+    S = Sheet()
+    frame(S)
 
     # ---- J1: the OpenFrame padframe, 44 pads -------------------------------
     y0, pitch = 110, 20
@@ -304,8 +321,8 @@ def build():
 
     # ---- column 4: the system tile as a hierarchical sheet -------------------
     X4, W4 = 1580, 250
-    S.add(f'<g class="hsheet" data-ref="U3"><rect x="{X4}" y="110" width="{W4}" height="640"/></g>')
-    S.text(X4, 96, "Sheet: u_sys (MCU = 1 build)", "ref")
+    S.add(f'<g class="hsheet" data-ref="U3" data-goto="2"><rect x="{X4}" y="110" width="{W4}" height="640"/></g>')
+    S.text(X4, 96, "Sheet: u_sys (MCU = 1 build) → sheet 2", "ref")
     S.text(X4, 750 + 16, "File: sys/rtl/hydra_sys_tile.sv", "dsc")
     S.text(X4, 750 + 29, "MCU = 0 places hydra_mom_pins, the Tiny Tapeout tile, here", "dsc")
     left = (("clk", "CLK", 130), ("rst_n", "TILE_RST_N", 150), ("ui_in", "UI_IN[7:0]", 180), ("uio_in", "UIO_IN[7:0]", 200),
@@ -365,17 +382,8 @@ def build():
     for k, n in enumerate(notes):
         S.text(400, 1060 + k * 17, n, "note")
 
-    # ---- title block -------------------------------------------------------
-    sha = hashlib.sha256(TOP.read_bytes()).hexdigest()[:12]
-    tbx, tby, tbw, tbh = W - 450, H - 140, 420, 110
-    S.add(f'<rect class="tb" x="{tbx}" y="{tby}" width="{tbw}" height="{tbh}"/>'
-          f'<path class="tb" d="M{tbx} {tby+30} L{tbx+tbw} {tby+30} M{tbx} {tby+60} L{tbx+tbw} {tby+60} M{tbx} {tby+85} L{tbx+tbw} {tby+85} M{tbx+280} {tby+60} L{tbx+280} {tby+tbh}"/>')
-    S.text(tbx + 8, tby + 21, "HYDRA-130 · OpenFrame chip, top level", "tt")
-    S.text(tbx + 8, tby + 50, "Title: openframe_project_wrapper (sky130A, 130 nm)", "tbt")
-    S.text(tbx + 8, tby + 77, f"Source sha256 {sha}…", "tbt")
-    S.text(tbx + 8, tby + 102, "Drawn by tools/atlas_schematic.py", "tbt")
-    S.text(tbx + 288, tby + 77, "Size: A2", "tbt")
-    S.text(tbx + 288, tby + 102, "Sheet: 1/2", "tbt")
+    title_block(S, "HYDRA-130 · OpenFrame chip, top level", "Title: openframe_project_wrapper (sky130A, 130 nm)",
+                hashlib.sha256(TOP.read_bytes()).hexdigest()[:12], "1/2")
     return S
 
 
@@ -414,6 +422,13 @@ CSS = r"""
 .sch .sym rect,.sch .sym-g{fill:var(--sch-fill);stroke:var(--sch-sym);stroke-width:2}
 .sch .hsheet rect{fill:none;stroke:var(--sch-gl);stroke-width:2;stroke-dasharray:0}
 .sch .blk rect{fill:var(--sch-fill);stroke:var(--sch-sym);stroke-width:1}
+.sch .gen-off rect{fill:none;stroke-dasharray:7 5;stroke:var(--sch-dim)}
+.sch .gen-off~text{opacity:.9}
+.sch [data-goto]{cursor:pointer}.sch [data-goto]:hover rect{stroke-width:3.5}
+.sch-tabs{display:flex;gap:6px;margin:var(--sp-2) 0 0}
+.sch-tabs button{font:600 var(--fs-1) var(--sans);color:var(--ink2);background:transparent;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;min-height:38px;padding:0 16px;cursor:pointer}
+.sch-tabs button[aria-selected="true"]{color:var(--ink);background:var(--sch-bg)}
+.sch-sheet[hidden]{display:none}
 .sch .blk.off rect{fill:none;stroke-dasharray:4 4;stroke:var(--sch-dim)}
 .sch .blk.off text{fill:var(--sch-dim)}
 .sch .bn{font-weight:700}.sch .bd{font-size:9.5px}
@@ -448,36 +463,53 @@ CSS = r"""
 
 JS = r"""
 (()=>{
-// schematic: hover or tap a net to light every wire, pin and label on it; wires draw in once
-const svg=document.querySelector('svg.sch');if(!svg)return;
-const out=document.getElementById('sch-net');let cur=null;
-const zb=document.getElementById('sch-zoom'),fig=svg.closest('.sch-fig');
-if(zb)zb.onclick=()=>{const z=fig.classList.toggle('zoom');zb.setAttribute('aria-pressed',z);zb.textContent=z?'Fit to width':'Actual size'};
-function lit(net){if(net===cur)return;cur=net;svg.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));
+// schematic sheets: tabs, actual size, hover or tap a net to light every wire, pin and label on it; wires draw in once per sheet
+const figs=[...document.querySelectorAll('.sch-fig')];if(!figs.length)return;
+const out=document.getElementById('sch-net'),zb=document.getElementById('sch-zoom');
+const tabs=[...document.querySelectorAll('.sch-tabs [role=tab]')],sheets=[...document.querySelectorAll('.sch-sheet')];
+const shown=()=>sheets.find(x=>!x.hidden)||sheets[0];
+function show(i,focus){tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1});
+  sheets.forEach((x,k)=>x.hidden=k!==i);if(focus)tabs[i].focus();if(zb)sync();draw(sheets[i].querySelector('svg.sch'))}
+tabs.forEach((t,k)=>{t.onclick=()=>show(k);t.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){show((k+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length,true);e.preventDefault()}}});
+function sync(){const z=shown().querySelector('.sch-fig').classList.contains('zoom');zb.setAttribute('aria-pressed',z);zb.textContent=z?'Fit to width':'Actual size'}
+if(zb)zb.onclick=()=>{shown().querySelector('.sch-fig').classList.toggle('zoom');sync()};
+let cur=null,curSvg=null;
+function lit(svg,net){if(net===cur&&svg===curSvg)return;if(curSvg)curSvg.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));cur=net;curSvg=svg;
   if(!net){if(out)out.textContent='none';return}
   const all=svg.querySelectorAll('[data-net="'+CSS.escape(net)+'"]');all.forEach(e=>e.classList.add('hl'));
   if(out)out.textContent=net+' · '+all.length+' items'}
-svg.addEventListener('pointerover',e=>{const t=e.target.closest('[data-net]');lit(t?t.dataset.net:null)});
-svg.addEventListener('pointerleave',()=>lit(null));
-const A=window.anime;if(!A||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-let done=false;const io=new IntersectionObserver(es=>{if(done||!es.some(e=>e.isIntersecting))return;done=true;io.disconnect();
+const A=window.anime,RM=matchMedia('(prefers-reduced-motion: reduce)').matches,drawn=new Set();
+function draw(svg){if(!svg||drawn.has(svg)||!A||RM)return;if(!svg.getBoundingClientRect().height)return;drawn.add(svg);
   A.animate(svg.querySelectorAll('.sym rect,.hsheet rect,.sym-g'),{opacity:[0,1],duration:500,ease:'outQuad',delay:A.stagger(40)});
-  A.animate(A.svg.createDrawable(svg.querySelectorAll('.sw,.sb,.pp,.pb')),{draw:['0 0','0 1'],duration:700,ease:'inOutQuad',delay:A.stagger(6,{start:300})});
-  A.animate(svg.querySelectorAll('.gl'),{opacity:[0,1],duration:400,delay:A.stagger(5,{start:600})})},{threshold:.15});
-io.observe(svg);
+  A.animate(A.svg.createDrawable(svg.querySelectorAll('.sw,.sb,.pp,.pb')),{draw:['0 0','0 1'],duration:700,ease:'inOutQuad',delay:A.stagger(5,{start:300})});
+  A.animate(svg.querySelectorAll('.gl'),{opacity:[0,1],duration:400,delay:A.stagger(4,{start:600})})}
+figs.forEach(f=>{const svg=f.querySelector('svg.sch');
+  svg.addEventListener('pointerover',e=>{const t=e.target.closest('[data-net]');lit(svg,t?t.dataset.net:null)});
+  svg.addEventListener('pointerleave',()=>lit(svg,null));
+  svg.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g)show(+g.dataset.goto-1,true)});
+  const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting))draw(svg)},{threshold:.15});io.observe(svg)});
 })();
 """
 
 
 def section():
+    import atlas_schematic_sys as S2
     return ('<h3>The chip, as a schematic</h3>'
-            '<p>The OpenFrame chip\'s top level drawn as a KiCad sheet: every block the top instantiates, with its reference '
-            'designator, every pin with its RTL port name, and every connection as a named net. Hover or tap any wire, pin or label to light the whole net. '
-            '<b>Evidence: RTL.</b> The pad plan and the system tile\'s contents are parsed from the Verilog each time this page is built, '
-            'so the sheet cannot drift from the design. It is not a board schematic, and the whole chip has never been hardened.</p>'
+            '<p>The OpenFrame chip drawn as KiCad sheets. Sheet 1 is the top level: the padframe, reset and straps, the pad '
+            'multiplexer, the I2C target and pad control. Sheet 2 opens the system tile: the host interface, the version-2 front end, '
+            'the scheduler, the crossbar, secure boot and the six engine slots. Every block has its reference designator, every pin its '
+            'RTL port name, and every connection is a named net. Hover or tap any wire, pin or label to light the whole net; select the '
+            'u_sys sheet on sheet 1 to open sheet 2. <b>Evidence: RTL.</b> The pad plan, the instances and the generate branches are read '
+            'from the Verilog each time this page is built, so the sheets cannot drift from the design. Dashed symbols are branches the '
+            'chip does not build. It is not a board schematic, and the whole chip has never been hardened.</p>'
             '<p class="sch-bar"><button type="button" id="sch-zoom" aria-pressed="false">Actual size</button>Lit net: <output id="sch-net">none</output></p>'
-            f'<figure class="sch-fig" tabindex="0" aria-label="Chip schematic; scroll to pan on a narrow screen">{site_svg()}</figure>'
-            + netlist_table())
+            '<div class="sch-tabs" role="tablist" aria-label="Schematic sheets">'
+            '<button type="button" role="tab" id="sch-tab1" aria-controls="sch-s1" aria-selected="true">1 · Top level</button>'
+            '<button type="button" role="tab" id="sch-tab2" aria-controls="sch-s2" aria-selected="false" tabindex="-1">2 · System tile</button></div>'
+            f'<div class="sch-sheet" id="sch-s1" role="tabpanel" aria-labelledby="sch-tab1"><figure class="sch-fig" tabindex="0" aria-label="Sheet 1; scroll to pan on a narrow screen">{site_svg()}</figure>'
+            + netlist_table() + '</div>'
+            f'<div class="sch-sheet" id="sch-s2" role="tabpanel" aria-labelledby="sch-tab2" hidden><figure class="sch-fig" tabindex="0" aria-label="Sheet 2; scroll to pan on a narrow screen">{S2.site_svg()}</figure>'
+            + S2.text_version() + '</div>')
 
 
 if __name__ == "__main__":

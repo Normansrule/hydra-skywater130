@@ -328,6 +328,36 @@ def build(metrics):
     S.append(("bringup", "Bring-up", "Bring-up plan", body, "Planned; each step's simulation rehearsal is named",
               "<code>docs/FPGA_BRINGUP.md</code>"))
 
+    # 11. the bring-up board each pad needs, derived from the pad plan
+    try:
+        import atlas_schematic
+        plan = atlas_schematic.pad_plan()
+        addr = atlas_schematic.i2c_addr()
+    except SystemExit:
+        plan, addr = [], "?"
+    if plan:
+        def pads(name):
+            r = next((x for x in plan if x[2] == name), None)
+            return (str(r[0]) if r[0] == r[1] else f"{r[0]}–{r[1]}") if r else "?"
+        vio = fact(of, "I/O pad supply (VDDIO)", "{:g}")
+        vcc = fact(of, "core supply (standard cells VPWR)", "{:g}")
+        conns = [
+            ("Power", "VDDIO, VCCD, VSS", f"I/O supply {vio}, core supply {vcc}, from the PDK. Both rails need a current meter for step 1.", "signal"),
+            ("Clock", f"pad {pads('clk')}", "A free-running clock into the pad. Everything, the I2C target included, runs from it.", "control"),
+            ("Reset", f"pad {pads('rst_n')}", "Active low and asynchronous, ANDed with the harness power-on resets: a button with a pull-up.", "danger"),
+            ("Connect strap", f"pad {pads('connect')}", "A jumper. Low keeps every pad an input so a faulty board can be probed; high connects the tile.", "control"),
+            ("SPI host", "pads 3, 4, 5, 11", "SCK, COPI, CSn in; CIPO out. The register map and the job interface, from tools/hydra_host.py.", "signal"),
+            ("I2C host", f"pads {pads('i2c_scl')}, {pads('i2c_sda')}", f"Target at {addr}. SDA is open drain (it only ever drives 0), so the board must pull both lines up.", "memory"),
+            ("Tile pins", f"pads {pads('uo_out[7:0]')}, {pads('uio[7:0]')}", "Status and engine-busy outputs: a logic-analyser header.", "compute"),
+            ("GPIO", f"pads {pads('gpio[14:0]')}", "Inputs after reset. With I2C OWNER set, pad 29 carries the CPU's UART and 30 to 43 its LEDS.", "secure"),
+        ]
+        body = ('<div class="rv-hook">' + "".join(
+            f'<div class="hk r-{r}"><b>{esc(a)}</b><code>{esc(b)}</code><span>{esc(c)}</span></div>' for a, b, c, r in conns) +
+            '</div><p class="dim">Each line is derived from the RTL pad plan, which the build reads from the source. '
+            'No board has been designed yet: no component values are chosen here.</p>' + chip("Planned · board not designed", "plan"))
+        S.append(("board", "Bring-up", "What the bring-up board must provide", body,
+                  "Derived from the RTL pad plan; the board is planned", "<code>sky130/rtl/hydra_openframe_top.sv</code>"))
+
     # 11. packaging and the two silicon targets
     rows = [("Tiny Tapeout slot", fact(tt, "Tiny Tapeout 4x4 slot"), "TT spec"),
             ("Tile die area", fact(tt, "die area"), "tool output"),
@@ -476,6 +506,12 @@ CSS = r"""
 .rv-steps li{counter-increment:s;position:relative;padding:14px 14px 14px 52px;border-radius:12px;background:var(--surface);border:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
 .rv-steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 14px var(--mono);background:var(--control-t);color:var(--control)}
 .rv-steps span{color:var(--ink2);font-size:var(--fs-1)}.rv-steps em{font-size:12px;color:var(--signal);font-style:normal}
+.rv-hook{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:var(--sp-2)}
+.hk{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--line)}
+.hk code{font-size:12px;color:var(--ink)}.hk span{font-size:var(--fs-1);color:var(--ink2)}
+.hk.r-signal{border-top-color:var(--signal)}.hk.r-control{border-top-color:var(--control)}.hk.r-danger{border-top-color:var(--danger)}
+.hk.r-memory{border-top-color:var(--memory)}.hk.r-compute{border-top-color:var(--compute)}.hk.r-secure{border-top-color:var(--secure)}
+@media (max-width:1100px){.rv-hook{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:600px){.rv-hook{grid-template-columns:1fr}}
 .rv-open{margin:0;padding-left:1.2em;display:grid;gap:8px;columns:2}
 .thumbs{list-style:none;padding:0;margin:12px 0 0;display:none;gap:6px;overflow-x:auto;scrollbar-width:thin}
 .deck.js .thumbs{display:flex}
@@ -502,7 +538,7 @@ deck.classList.add('js');
 function intro(s,dir){if(!A||RM.matches)return;
   const q=x=>[...s.querySelectorAll(x)];
   A.animate(s.querySelector('.sl-h'),{opacity:[0,1],translateX:[dir*40,0],duration:600,ease:'outExpo'});
-  A.animate(q('.sl-b > * > *, .sl-b > ol > li, .sl-b > ul > li, .rv-signoff > *'),{opacity:[0,1],translateY:[18,0],duration:700,ease:'outExpo',delay:A.stagger(45,{start:120})});
+  A.animate(q('.sl-b > * > *, .sl-b > ol > li, .sl-b > ul > li, .rv-signoff > *, .rv-hook > *'),{opacity:[0,1],translateY:[18,0],duration:700,ease:'outExpo',delay:A.stagger(45,{start:120})});
   const edges=q('.rv-edge, .arc');if(edges.length)A.animate(A.svg.createDrawable(edges),{draw:['0 0','0 1'],duration:900,ease:'inOutQuad',delay:A.stagger(70,{start:200})});
   const boxes=q('.rv-box, .rv-slot');if(boxes.length)A.animate(boxes,{opacity:[0,1],scale:[.92,1],duration:600,ease:'outBack(1.4)',delay:A.stagger(60,{start:150})});
   const bars=q('.rv-bar .tr i, .rv-corner .tr i');if(bars.length)A.animate(bars,{scaleX:[0,el=>+getComputedStyle(el).getPropertyValue('--w')||0],duration:1000,ease:'outExpo',delay:A.stagger(55,{start:250})});
