@@ -434,7 +434,8 @@ CSS = r"""
 .rv-slot.k-rtl rect{stroke:var(--signal)}.rv-slot.k-synth rect{stroke:var(--compute)}
 .rv-slot.k-model rect,.rv-slot.k-block rect{stroke-dasharray:5 5}
 .rv-slot.k-rtl .bdg{fill:var(--signal)}.rv-slot.k-synth .bdg{fill:var(--compute)}
-.rv-legend{list-style:none;padding:0;margin:var(--sp-2) 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 16px;font-size:var(--fs-1)}
+.rv-legend{list-style:none;padding:0;margin:var(--sp-2) 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:8px 16px;font-size:var(--fs-1)}
+.rv-legend .rv-chip{white-space:normal;max-width:100%;margin-bottom:3px}
 .dim{color:var(--ink2)}.slide .dim{font-size:var(--fs-1)}
 .rv-t{width:100%;border-collapse:collapse;font-size:var(--fs-1)}
 .rv-t th,.rv-t td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
