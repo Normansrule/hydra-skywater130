@@ -28,6 +28,14 @@ RULES = [
 ]
 
 
+# engines the system tile gained later: parameter -> (key, rule, instance, module). The rule and the instance
+# are required only when the chip sets the parameter, so the sheet is right before and after they exist.
+LATER = {
+    "NTT_ENGINE": ("REAL_NTT", "localparam bit REAL_NTT     = (NTT_ENGINE == 1);", "u_ntt", "hydra_engine_ntt_slot"),
+    "CRYPTO_ENGINE": ("REAL_HASH", "localparam bit REAL_HASH    = (CRYPTO_ENGINE == 1);", "u_crypto", "hydra_engine_hash"),
+}
+
+
 def instances():
     src = SRC.read_text()
     pat = re.compile(r"\b(\w+)\s*(?:#\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?\s*(u_\w+)\s*\(", re.S)
@@ -47,6 +55,12 @@ def config():
          "REAL_GPU": num("GPU_ENGINE") == 1 and neng > 5, "ABI_V2": num("ABI_V2") != 0,
          "CPU_MEM_BYTES": num("CPU_MEM_BYTES"), "CPU_CACHE_SETS": num("CPU_CACHE_SETS"), "CPU_SRAM": num("CPU_SRAM") != 0}
     c["SBOOT"] = c["REAL_CPU"] and num("SECURE_BOOT") != 0
+    inst = instances()
+    for param, (key, rule, u, mod) in LATER.items():
+        c[key] = num(param) == 1
+        if c[key] and (rule not in src or inst.get(u) != mod):
+            raise SystemExit(f"atlas_schematic_sys: the chip sets {param} but {SRC.name} does not state '{rule}' "
+                             f"with {mod} {u}; update tools/atlas_schematic_sys.py")
     return c
 
 
@@ -184,7 +198,9 @@ def build():
                                             f"{C['CPU_CACHE_SETS']}-set caches; UART, GPIO, SPI, PWM")),
         (1, "U21", "u_simd", C["REAL_SIMD"], ("4 lanes × 32-bit vector unit",)),
         (2, "U22", "u_memtpu" if C["TPU_FROM_MEM"] else "u_tpu", C["REAL_TPU"] or C["TPU_FROM_MEM"], ("4×4 INT8 systolic array",)),
+        (3, "U23", "u_ntt", True, ("NTT butterflies; INT8 GEMM on them",)) if C["REAL_NTT"] else
         (3, "U23", None, False, ("butterflies: latency model g_eng[3]",)),
+        (4, "U24", "u_crypto", True, ("SHA-256 over a 512-word bank; no cipher",)) if C["REAL_HASH"] else
         (4, "U24", None, False, ("crypto: latency model g_eng[4]",)),
         (5, "U25", "u_gpu", C["REAL_GPU"], ("Pixelstorm SIMT GPU",)),
     ]
@@ -249,7 +265,7 @@ def text_version():
             ("U15", inst["u_xbar"], "dispatch out, completions back"),
             ("U16", inst["u_sboot"] if C["SBOOT"] else "not generated", "verifies the CPU image before the CPU slot is eligible")]
     for e, real, u in ((0, C["REAL_CPU"], "u_cpu"), (1, C["REAL_SIMD"], "u_simd"), (2, C["REAL_TPU"] or C["TPU_FROM_MEM"], "u_memtpu" if C["TPU_FROM_MEM"] else "u_tpu"),
-                       (3, False, None), (4, False, None), (5, C["REAL_GPU"], "u_gpu")):
+                       (3, C["REAL_NTT"], "u_ntt"), (4, C["REAL_HASH"], "u_crypto"), (5, C["REAL_GPU"], "u_gpu")):
         what = inst[u] if (u and real) else ("absent (NENG = %d)" % C["NENG"] if e >= C["NENG"] else "latency model")
         rows.append((f"U2{e}", what, f"engine slot {e}"))
     body = "".join(f"<tr><td>{a}</td><td><code>{A.esc(b)}</code></td><td>{A.esc(c)}</td></tr>" for a, b, c in rows)

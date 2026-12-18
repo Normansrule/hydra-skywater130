@@ -346,8 +346,8 @@ def build():
             ("   SRAM", "8 × sky130_sram_2kbyte" if on("CPU_SRAM") else "model", on("CPU_SRAM")),
             ("1 · vector unit", "4 lanes" if on("SIMD_ENGINE") else "latency model", on("SIMD_ENGINE")),
             ("2 · systolic array", "4×4 INT8" if on("TPU_ENGINE") else "latency model", on("TPU_ENGINE")),
-            ("3 · butterflies", "latency model", False),
-            ("4 · crypto", "latency model", False),
+            ("3 · butterflies", "NTT, INT8 GEMM" if on("NTT_ENGINE") else "latency model", on("NTT_ENGINE")),
+            ("4 · crypto", "SHA-256, no cipher" if on("CRYPTO_ENGINE") else "latency model", on("CRYPTO_ENGINE")),
             ("5 · GPU", "Pixelstorm, wired" if gpu else "not in this build: planned", gpu)]
     for k, (a, b, real) in enumerate(rows):
         y = 400 + k * 36

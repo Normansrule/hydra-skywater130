@@ -73,6 +73,8 @@ def slot_evidence(derived):
     builds = derived["builds"]
     chip = chip_engines()
     for n, name, what, mod, role, param in SLOTS:
+        if param == "CRYPTO_ENGINE" and param in chip:
+            what = "SHA-256 engine, no cipher"
         has = [b for b, v in builds.items() if mod and any(m == mod or (mod == "ntt" and "ntt" in m) for m in v["modules"])]
         if param in chip:
             has = ["chip MCU core"] + has
