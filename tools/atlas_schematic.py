@@ -58,9 +58,54 @@ def sys_params():
     return {k: v.strip() for k, v in re.findall(r"\.(\w+)\(([^()]*)\)", blk)}
 
 
+SLOT = {"CPU": "CPU", "SIMD": "vector", "TPU": "TPU", "NTT": "NTT", "CRYPTO": "SHA-256", "GPU": "GPU"}
+
+
+def chip_engines():
+    """Names of the chip's slots that hold a real engine, and of those that do not, from its parameters."""
+    p = sys_params()
+    n = int(re.sub(r"\D", "", p.get("NENG", "5")) or 5)
+    names = list(SLOT)[:n]
+    real = [SLOT[e] for e in names if p.get(e + "_ENGINE", "0") != "0"]
+    return real, ["crypto" if e == "CRYPTO" else SLOT[e] for e in names if SLOT[e] not in real], n
+
+
+def sram_macros():
+    """2 KiB SRAM macros the chip's RTL places, per owner."""
+    p = sys_params()
+    out = {}
+    if p.get("CPU_SRAM", "0") != "0":
+        out["CPU"] = int(p["CPU_MEM_BYTES"]) // 2048
+    src = (ROOT / "sys/rtl/hydra_sys_tile.sv").read_text()
+    for owner, param, mod in (("GPU", "GPU_BANK", "hydra_engine_gpu"), ("SHA-256", "CRYPTO_BANK", "hydra_engine_hash")):
+        if p.get(param, "0") == "1":
+            m = re.search(mod + r" #\([^;]*?\.AW\((\d+)\)", src)
+            if not m:
+                raise SystemExit(f"atlas_schematic: {param} is set but {mod}'s AW is not where it was")
+            out[owner] = (1 << int(m[1])) // 512
+    return out
+
+
+def core_run_note():
+    """Empty when the recorded core layout run is of today's core, else the sentence that says it is not.
+    The run and the RTL are compared by what both state: the number of SRAM macros."""
+    of = facts().get("openframe_core", {}).get("additional IP inside the core")
+    m = of and re.match(r"(\d+) x sky130_sram", str(of["value"]))
+    now = sum(sram_macros().values())
+    if not m or int(m[1]) == now:
+        return ""
+    return (f"That run is of an earlier core with {m[1]} memory macros. Today's has {now}, so these figures "
+            "do not cover the engines added since.")
+
+
 def i2c_addr():
     m = re.search(r"hydra_i2c_gpio #\(\.ADDR\(7'h([0-9A-Fa-f]+)\)", TOP.read_text())
     return "0x" + m[1].upper() if m else "?"
+
+
+def cpu_drives_gpio():
+    """True once the CPU can set the direction of its own pins, not only drive LEDs."""
+    return "cpu_gpio_oe" in TOP.read_text()
 
 
 def facts():
@@ -261,7 +306,7 @@ def build():
     S.pin(X2, 540, "L", "locked", "PADMUX_LOCKED")
     S.pin(X2 + W2, 510, "R", "tile_rst_n", "TILE_RST_N")
 
-    S.box(X2, 630, W2, 130, "U7", "GPIO owner mux", ("OWNER[0]: pad 29 = CPU UART TX;", "OWNER[1]: pads 30-43 = CPU LEDS"))
+    S.box(X2, 630, W2, 130, "U7", "GPIO owner mux", ("OWNER[0]: pad 29 = CPU UART TX;", "OWNER[1]: pads 30-43 = CPU " + ("GPIO" if cpu_drives_gpio() else "LEDS")))
     S.pin(X2, 650, "L", "owner", "OWNER[1:0]", bus=True)
     S.pin(X2, 675, "L", "uart_tx", "CPU_UART_TX")
     S.pin(X2, 700, "L", "cpu_gpio", "CPU_GPIO_OUT[15:0]", bus=True)
@@ -343,12 +388,12 @@ def build():
     rows = [("MOM scheduler", f"NENG {neng}, ABI v2" if on("ABI_V2") else f"NENG {neng}", True),
             ("0 · CPU", f"Sixfold RV64, {int(P.get('CPU_MEM_BYTES', '0')) // 1024} KiB, {P.get('CPU_CACHE_SETS', '?')}-set caches" if on("CPU_ENGINE") else "latency model", on("CPU_ENGINE")),
             ("   secure boot", "SHA-256 vs BOOT_GOLDEN" if on("SECURE_BOOT") else "off", on("SECURE_BOOT")),
-            ("   SRAM", "8 × sky130_sram_2kbyte" if on("CPU_SRAM") else "model", on("CPU_SRAM")),
+            ("   SRAM", " + ".join(f"{v} {k}" for k, v in sram_macros().items()) + " × 2 KiB macros" if on("CPU_SRAM") else "model", on("CPU_SRAM")),
             ("1 · vector unit", "4 lanes" if on("SIMD_ENGINE") else "latency model", on("SIMD_ENGINE")),
             ("2 · systolic array", "4×4 INT8" if on("TPU_ENGINE") else "latency model", on("TPU_ENGINE")),
             ("3 · butterflies", "NTT, INT8 GEMM" if on("NTT_ENGINE") else "latency model", on("NTT_ENGINE")),
             ("4 · crypto", "SHA-256, no cipher" if on("CRYPTO_ENGINE") else "latency model", on("CRYPTO_ENGINE")),
-            ("5 · GPU", "Pixelstorm, wired" if gpu else "not in this build: planned", gpu)]
+            ("5 · GPU", "Pixelstorm, 2 processors" if gpu else "not in this build: planned", gpu)]
     for k, (a, b, real) in enumerate(rows):
         y = 400 + k * 36
         S.add(f'<g class="blk {"on" if real else "off"}"><rect x="{X4 + 14}" y="{y}" width="{W4 - 28}" height="30" rx="3"/></g>')
@@ -379,6 +424,8 @@ def build():
              f'LVS {of["LVS errors"]["value"]}, slew {of["max slew violations, all corners"]["value"]:,},',
              f'   capacitance {of["max capacitance violations, all corners"]["value"]:,}, fanout {of["max fanout violations, all corners"]["value"]:,} warnings. '
              "The whole chip has never been hardened."]
+    if core_run_note():
+        notes.append("   " + core_run_note())
     for k, n in enumerate(notes):
         S.text(400, 1060 + k * 17, n, "note")
 

@@ -194,7 +194,7 @@ def build():
     # ---- column D: the engine slots ---------------------------------------
     XD, WD = 1720, 170
     slots = [
-        (0, "U20", "u_cpu", C["REAL_CPU"], (f"Sixfold RV64; {C['CPU_MEM_BYTES'] // 1024} KiB on 8 SRAM macros" if C["CPU_SRAM"] else "Sixfold RV64",
+        (0, "U20", "u_cpu", C["REAL_CPU"], (f"Sixfold RV64; {C['CPU_MEM_BYTES'] // 1024} KiB on {C['CPU_MEM_BYTES'] // 2048} SRAM macros" if C["CPU_SRAM"] else "Sixfold RV64",
                                             f"{C['CPU_CACHE_SETS']}-set caches; UART, GPIO, SPI, PWM")),
         (1, "U21", "u_simd", C["REAL_SIMD"], ("4 lanes × 32-bit vector unit",)),
         (2, "U22", "u_memtpu" if C["TPU_FROM_MEM"] else "u_tpu", C["REAL_TPU"] or C["TPU_FROM_MEM"], ("4×4 INT8 systolic array",)),

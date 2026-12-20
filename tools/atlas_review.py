@@ -15,6 +15,7 @@ import html
 import json
 import math
 import pathlib
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -187,7 +188,7 @@ def build(metrics):
 
     # 1. title
     tgt = [("Tiny Tapeout tile", "scheduler only", "Hardened · sign-off clean", "gl"),
-           ("OpenFrame chip", "CPU, GPU, TPU behind one job interface", "RTL simulated · core harden runs, chip never hardened", "rtl"),
+           ("OpenFrame chip", "CPU, GPU, TPU behind one job interface", "RTL simulated · chip never hardened", "rtl"),
            ("FPGA", "ECP5, Arty A7, Tang Nano 20K, Basys 3", "Synthesized and simulated · no board run yet", "synth")]
     body = ('<div class="rv-title"><p class="rv-lede">A hardware scheduler that costs every engine allowed to run a job, '
             'dispatches to the cheapest and recalibrates from the measured time.</p><div class="rv-targets">' +
@@ -322,13 +323,22 @@ def build(metrics):
              ("Calibration", "Report completions; each engine's factor must move as the recorded run says."),
              ("Engines and stress", "Every engine against its Python model; back-to-back jobs; refusals.")]
     have = {"Signs of life": "selftest", "One dispatch": "memboard"}
+    import atlas_runbook
+    book = atlas_runbook.steps()
     body = ('<ol class="rv-steps">' + "".join(
         f'<li><b>{esc(a)}</b><span>{esc(b)}</span>{chip("Planned · no silicon, no board yet", "plan")}'
         + (f'<em>Rehearsed in simulation: <code>make {have[a]}</code></em>' if a in have else "") + "</li>" for a, b in steps) +
             '</ol><p class="dim">The FPGA images come first: the same host scripts (<code>tools/hydra_host.py</code>) over UART or JTAG, '
             'so the bring-up procedure is debugged before any silicon arrives.</p>')
+    if book:      # the chip's own plan, once it is in the tree
+        sim = sum(atlas_runbook.kind(s)[0] == "rtl" for s in book)
+        body = ('<ol class="rv-run">' + "".join(
+            f'<li class="{atlas_runbook.kind(s)[0]}"><i>{s["n"]}</i><b>{atlas_runbook.md(s["step"][0].upper() + s["step"][1:])}</b>'
+            f'<span>{atlas_runbook.md(s["ok"][0].upper() + s["ok"][1:])}</span></li>' for s in book) +
+                f'</ol><p class="dim">Each step shows what counts as a pass. The {sim} with a solid edge are rehearsed in simulation; the others need '
+                'the board or the chip. <a class="textlink" href="#manufacturing">Open the runbook</a> for how to do each one.</p>')
     S.append(("bringup", "Bring-up", "Bring-up plan", body, "Planned; each step's simulation rehearsal is named",
-              "<code>docs/FPGA_BRINGUP.md</code>"))
+              "<code>docs/bringup/chip-bringup.md</code>" if book else "<code>docs/FPGA_BRINGUP.md</code>"))
 
     # 11. the bring-up board each pad needs, derived from the pad plan
     try:
@@ -351,7 +361,7 @@ def build(metrics):
             ("SPI host", "pads 3, 4, 5, 11", "SCK, COPI, CSn in; CIPO out. The register map and the job interface, from tools/hydra_host.py.", "signal"),
             ("I2C host", f"pads {pads('i2c_scl')}, {pads('i2c_sda')}", f"Target at {addr}. SDA is open drain (it only ever drives 0), so the board must pull both lines up.", "memory"),
             ("Tile pins", f"pads {pads('uo_out[7:0]')}, {pads('uio[7:0]')}", "Status and engine-busy outputs: a logic-analyser header.", "compute"),
-            ("GPIO", f"pads {pads('gpio[14:0]')}", "Inputs after reset. With I2C OWNER set, pad 29 carries the CPU's UART and 30 to 43 its LEDS.", "secure"),
+            ("GPIO", f"pads {pads('gpio[14:0]')}", "Inputs after reset. With I2C OWNER set, pad 29 carries the CPU's serial output and 30 to 43 " + ("its other pins: serial in, SPI controller, pulse-width outputs and general I/O." if atlas_schematic.cpu_drives_gpio() else "its LEDS."), "secure"),
         ]
         body = ('<div class="rv-hook">' + "".join(
             f'<div class="hk r-{r}"><b>{esc(a)}</b><code>{esc(b)}</code><span>{esc(c)}</span></div>' for a, b, c, r in conns) +
@@ -361,10 +371,12 @@ def build(metrics):
                   "Derived from the RTL pad plan; the board is planned", "<code>sky130/rtl/hydra_openframe_top.sv</code>"))
 
     # 11. packaging and the two silicon targets
+    import atlas_schematic as _as
+    stale = _as.core_run_note()
     rows = [("Tiny Tapeout slot", fact(tt, "Tiny Tapeout 4x4 slot"), "TT spec"),
             ("Tile die area", fact(tt, "die area"), "tool output"),
             ("Tile package", fact(tt, "package"), "TT spec"),
-            ("OpenFrame core (latest harden run)", fact(of, "die width x height"), "tool output"),
+            ("OpenFrame core, as laid out", fact(of, "die width x height"), "tool output"),
             ("Core IP", fact(of, "additional IP inside the core"), "tool output"),
             ("Chip I/O", fact(of, "chip I/O (OpenFrame)"), "tool output"),
             ("I/O pad pitch", fact(of, "I/O pad pitch (most common centre-to-centre spacing)", "{:g}"), "upstream file"),
@@ -375,13 +387,16 @@ def build(metrics):
              + ", fanout " + fact(of, "max fanout violations, all corners", "{:,}"), "tool output")]
     body = ('<table class="rv-t rv-kv"><tbody>' + "".join(
         f'<tr><th>{esc(a)}</th><td>{esc(b)}</td><td>{chip(k, "gl" if k == "tool output" else "block")}</td></tr>' for a, b, k in rows) +
-            '</tbody></table><p class="dim">The full OpenFrame chip has never been hardened: no gate-level netlist, timing sign-off, DRC or LVS for the whole chip.</p>')
+            '</tbody></table>' + (f'<p class="rv-warn">{esc(stale)}</p>' if stale else '') + '<p class="dim">The full OpenFrame chip has never been hardened: no gate-level netlist, timing sign-off, DRC or LVS for the whole chip.</p>')
     S.append(("package", "Tapeout · manufacturing", "Die, pads and supplies", body, "Tool output, PDK and upstream files",
               "<code>docs/tapeout/facts.json</code>"))
 
     # 12. open items
-    pend = [p.split(". ")[0].split(": ")[0] + "." for p in metrics.get("pending", [])][:8]
-    body = '<ul class="rv-open">' + "".join(f'<li>{esc(p)}</li>' for p in pend) + "</ul>"
+    # the list also keeps the history of tile runs; what is open there is the last run's warning count
+    pend = [p.split(". ")[0].rstrip(".") + "." for p in metrics.get("pending", []) if not re.match(r"v3\.\d+ |Slew:", p)]
+    if run.get("slew_violations"):
+        pend.insert(0, f'Tiny Tapeout tile {run["version"]}: {run["slew_violations"]:,} slew warnings left at the slow corners.')
+    body = '<ul class="rv-open">' + "".join(f'<li>{re.sub(chr(96) + "([^" + chr(96) + "]+)" + chr(96), r"<code>\1</code>", esc(p))}</li>' for p in pend) + "</ul>"
     S.append(("open", "Risks", "Open items", body, "From the evidence table's pending list", "<code>docs/metrics.json</code>"))
     return S
 
@@ -507,6 +522,10 @@ CSS = r"""
 .rv-steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3)}
 .rv-steps li{counter-increment:s;position:relative;padding:14px 14px 14px 52px;border-radius:12px;background:var(--surface);border:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
 .rv-steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 14px var(--mono);background:var(--control-t);color:var(--control)}
+.rv-run{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.rv-run li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px dashed var(--line);align-content:start}
+.rv-run+.dim{margin-top:var(--sp-3)}.rv-run li.rtl{border:1px solid var(--signal)}.rv-run i{font:700 13px/1.5 var(--mono);color:var(--control)}.rv-run b{font-size:var(--fs-2)}.rv-run span{grid-column:1/-1;color:var(--ink2);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.rv-warn{margin:var(--sp-3) 0 0;padding:10px 14px;border-radius:10px;background:var(--danger-t);color:var(--ink)}
 .rv-steps span{color:var(--ink2);font-size:var(--fs-1)}.rv-steps em{font-size:12px;color:var(--signal);font-style:normal}
 .rv-hook{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:var(--sp-2)}
 .hk{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--line)}

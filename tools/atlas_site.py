@@ -32,6 +32,8 @@ import atlas_anime               # noqa: E402
 import atlas_review              # noqa: E402
 import atlas_schematic           # noqa: E402
 import atlas_status              # noqa: E402
+import atlas_ask                 # noqa: E402
+import atlas_runbook             # noqa: E402
 
 ATLAS = ROOT / "docs/atlas"
 REPO = "Normansrule/hydra-skywater130"
@@ -387,6 +389,10 @@ def fmt_ns(v):
     return f"{v:+.2f} ns"
 
 
+def _and(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
 def status_cards(timing, metrics, derived):
     t = timing[-1]
     worst = min(c[1] for c in t["corners"])
@@ -394,6 +400,7 @@ def status_cards(timing, metrics, derived):
     gl = next((v["result"] for v in metrics["verification"] if v.get("target") == "tile-gl"), "not run")
     plans = [b for b in derived["builds"] if b.startswith("fpga-")]
     pnr = [b["plan"] for b in metrics["boards"]]
+    real, model, _ = atlas_schematic.chip_engines()
     return [
         ("tile", f"Tiny Tapeout tile, {t['version']}",
          "Hardened: sign-off record from one LibreLane run. Not fabricated, not tested silicon.",
@@ -404,10 +411,11 @@ def status_cards(timing, metrics, derived):
           ("Source", t["source"])]),
         ("chip", "SkyWater 130 OpenFrame chip",
          "Simulated through its pads. Never hardened: no layout, no timing, no DRC or LVS.",
-         [("Top", "scheduler, pad multiplexer, reset synchroniser, SPI"),
-          ("Engines", "CPU, GPU and TPU slots exist only in system-tile simulation builds, not in the chip top"),
-          ("Check", "make sky130 (through the pads), make lint (Verilator -Wall, 0 warnings)"),
-          ("Next", "move the engines into this top, turn the CPU memory into SRAM, then harden")]),
+         [("Top", "scheduler, system tile, pad multiplexer, I2C target, reset synchroniser"),
+          ("Engines", f"{_and(real)} in the chip top" + (f"; {_and(model)} {'is a latency model' if len(model) == 1 else 'are latency models'}" if model else "; every slot is a real engine")),
+          ("Memory", " + ".join(f"{v} {k}" for k, v in atlas_schematic.sram_macros().items()) + " SRAM macros of 2 KiB"),
+          ("Check", "make sky130-mcu (through the pads), make lint (Verilator -Wall, 0 warnings)"),
+          ("Next", "harden the core as it is now, then the whole chip" if atlas_schematic.core_run_note() else "harden the whole chip")]),
         ("fpga", "FPGA images",
          f"{len(plans)} build plans. Place and route recorded for {len(pnr)} ECP5 images. No image has run on a board.",
          [("Built", ", ".join(pnr)),
@@ -580,7 +588,7 @@ def render(metrics):
                   "; ".join(esc(p) for p in problems[:6]) + "</div>")
 
     return PAGE.format(
-        css=CSS + PERF_CSS + atlas_anime.CSS + atlas_boards.CSS + atlas_mfg.CSS + atlas_lens_view.CSS + atlas_review.CSS + atlas_schematic.CSS + atlas_status.CSS + '.bp-fig{margin:var(--sp-3) 0;overflow-x:auto;border-radius:12px}.bp-fig svg{display:block;width:100%;height:auto;min-width:980px}' + '.ttfit-fig{margin:var(--sp-3) 0 0}.ttfit{display:block;width:100%;height:auto;max-width:1200px}@media (max-width:760px){.ttfit-fig{overflow-x:auto}.ttfit{min-width:720px}}', js=JS + DIE_JS + FPGA_JS + NUM_JS + REVEAL_JS + LAMP_JS + atlas_boards.JS + MOTION_JS + PERF_JS + atlas_lens_view.JS + atlas_anime.JS + atlas_review.JS + atlas_schematic.JS + atlas_status.JS, anime=atlas_anime.bundle(), switch=atlas_anime.section(cx), boards=atlas_boards.section(metrics), mfg=atlas_mfg.section(), mfg_intro=atlas_mfg.INTRO, ttfit=atlas_ttfit.site_svg(), lens=atlas_lens_view.section(), blueprint=atlas_blueprint.site_svg(), review=atlas_review.section(metrics), schematic=atlas_schematic.section(), sb_tile=atlas_status.tile(), sb_boards=atlas_status.boards(metrics), sb_mfg=atlas_status.mfg(metrics), tt_slot='4×4',
+        css=CSS + PERF_CSS + atlas_anime.CSS + atlas_boards.CSS + atlas_mfg.CSS + atlas_lens_view.CSS + atlas_review.CSS + atlas_schematic.CSS + atlas_status.CSS + atlas_ask.CSS + atlas_runbook.CSS + '.bp-fig{margin:var(--sp-3) 0;overflow-x:auto;border-radius:12px}.bp-fig svg{display:block;width:100%;height:auto;min-width:980px}' + '.ttfit-fig{margin:var(--sp-3) 0 0}.ttfit{display:block;width:100%;height:auto;max-width:1200px}@media (max-width:760px){.ttfit-fig{overflow-x:auto}.ttfit{min-width:720px}}', js=JS + DIE_JS + FPGA_JS + NUM_JS + REVEAL_JS + LAMP_JS + atlas_boards.JS + MOTION_JS + PERF_JS + atlas_lens_view.JS + atlas_anime.JS + atlas_review.JS + atlas_schematic.JS + atlas_status.JS + atlas_ask.JS + atlas_runbook.JS, anime=atlas_anime.bundle(), switch=atlas_anime.section(cx), boards=atlas_boards.section(metrics), mfg=atlas_mfg.section(), mfg_intro=atlas_mfg.INTRO, ttfit=atlas_ttfit.site_svg(), lens=atlas_lens_view.section(), blueprint=atlas_blueprint.site_svg(), review=atlas_review.section(metrics), schematic=atlas_schematic.section(), sb_tile=atlas_status.tile(), sb_boards=atlas_status.boards(metrics), sb_mfg=atlas_status.mfg(metrics), tt_slot='4×4',
         apps=atlas_mfg.applications((facts['sel']['c'] - facts['go']) if facts and facts.get('sel') else None,
                                     t_last.get('period_ns')), data=blob, light=T.css_vars(T.LIGHT) + ";--grain:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .02 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E\")",
         dark=T.css_vars(T.DARK) + ";--grain:none", fonts=fonts,
@@ -597,7 +605,7 @@ def render(metrics):
         clock_mhz=f"{tp['clock_hz'] / 1e6:.2f}", tiles=esc(tp["tiles"]), stale=stale_note,
         frame=esc(rg["frame"]), phys_note=phys_note(phys, timing), flow=flow_html(flow),
         repo=REPO, n_blocks=len(spec["blocks"]), n_builds=len(builds), n_traces=len(traces),
-        videos=videos_html(), icons=ICONS, hero_fig=hero_figure(cx),
+        ask=atlas_ask.panel(), runbook=atlas_runbook.section(), videos=videos_html(), icons=ICONS, hero_fig=hero_figure(cx),
         i_signal=ico("signal"), i_control=ico("control"), i_compute=ico("compute"), i_memory=ico("memory"),
         i_secure=ico("secure"),
         cited_repo=esc(cards.get("_cited_at", {}).get("repo", "")), cited_tile=esc(cards.get("_cited_at", {}).get("tile", "")),
@@ -1455,7 +1463,7 @@ PAGE = """<!DOCTYPE html>
   <a class="brand" href="#overview"><svg aria-hidden="true"><use href="#i-mark"/></svg>HYDRA-130 <small>Silicon Atlas</small></a>
   <nav class="tabs" aria-label="Sections">
     <a href="#overview">Overview</a><a href="#architecture">Architecture</a><a href="#review">Design review</a><a href="#layout">Physical layout</a>
-    <a href="#blocks">Blocks</a><a href="#demos">Demos</a><a href="#tile">Tiny Tapeout</a><a href="#lens">Lens</a>
+    <a href="#blocks">Blocks</a><a href="#ask">Scheduler</a><a href="#demos">Demos</a><a href="#tile">Tiny Tapeout</a><a href="#lens">Lens</a>
     <a href="#boards">Boards</a><a href="#manufacturing">Manufacturing</a><a href="#build">Build</a><a href="#evidence">Evidence</a>
   </nav>
   <div class="theme" role="group" aria-label="Colour theme">
@@ -1623,6 +1631,8 @@ PAGE = """<!DOCTYPE html>
   <div class="cards">{cards}</div>
 </section>
 
+{ask}
+
 <section class="panel wrap" id="demos" aria-labelledby="h-demos">
   <h2 id="h-demos">Demos, replayed from recorded runs</h2>
   <p class="muted">Every replay says what kind of evidence it is. Motion between two recorded samples is presentation, not
@@ -1707,6 +1717,7 @@ PAGE = """<!DOCTYPE html>
   {sb_mfg}
   {mfg_intro}
   {mfg}
+{runbook}
 </section>
 
 <section class="panel wrap" id="build" aria-labelledby="h-build">

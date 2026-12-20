@@ -112,14 +112,18 @@ def mfg(metrics):
     pend = [_first(p) for p in metrics.get("pending", []) if any(w in p for w in ("never hardened", "boundary scan"))]
     slew, cap, fan = (_v(of, n) for n in ("max slew violations, all corners", "max capacitance violations, all corners", "max fanout violations, all corners"))
     if slew:
-        pend.insert(0, f"Core block {run.split('/')[-1]}: {slew:,} slew, {cap:,} capacitance and {fan:,} fanout warnings.")
+        pend.insert(0, f"Core block run {run.split('/')[-1]}: {slew:,} slew, {cap:,} capacitance and {fan:,} fanout warnings.")
+    import atlas_schematic
+    note = atlas_schematic.core_run_note()
+    if note:
+        pend.insert(0, "The laid-out core is not today's core. " + note)
     kpis = [("Core die", _v(of, "die area"), "mm²", None),
             ("Utilisation", f'{_v(of, "core utilisation") * 100:.1f}', "%", None),
             ("Setup slack, worst", f'{_v(of, "worst setup slack, all corners"):+.2f}', "ns", _v(of, "worst setup slack, all corners") >= 0),
             ("DRC / LVS", f'{_v(of, "Magic DRC")} / {_v(of, "LVS errors")}', "", _v(of, "Magic DRC") == 0 and _v(of, "LVS errors") == 0),
             ("Chip I/O", _v(of, "chip I/O (OpenFrame)"), "pads", None),
             ("Whole chip hardened", "no", "", False)]
-    return board("mfg", f"The OpenFrame core block was placed and routed (run {run.rstrip('/').split('/')[-1]}); the whole chip, pads included, has not been.",
+    return board("mfg", f"{'An earlier' if note else 'The'} OpenFrame core block was placed and routed (run {run.rstrip('/').split('/')[-1]}); the whole chip, pads included, has not been.",
                  "partial", kpis, pend, "<code>docs/tapeout/facts.json</code> and <code>docs/metrics.json</code>")
 
 

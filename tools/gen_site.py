@@ -805,6 +805,8 @@ def main():
         if stale:
             print("site: OUT OF DATE -- run make site and commit: " + ", ".join(stale))
             sys.exit(1)
+        import ask_vectors
+        print(ask_vectors.check())
         print("site: page and architecture match the repository")
         return
     SITE.parent.mkdir(parents=True, exist_ok=True)
