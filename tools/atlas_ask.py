@@ -220,6 +220,9 @@ def panel():
       <div class="tablewrap" tabindex="0" role="region" aria-label="Cost of each engine"><table class="costs" id="a-costs"><thead><tr><th scope="col">Engine</th>
         <th scope="col" class="num">Predicted cycles</th><th scope="col" class="num">Cost</th><th scope="col"><span class="vh">Cost, as a bar on a logarithmic scale</span></th><th scope="col">Why</th></tr></thead><tbody></tbody></table></div>
       <p class="asum" id="a-sum"></p>
+      <figure class="aroof asweep"><figcaption class="cap-top"><b>Where each engine wins.</b> The same job at every size, other settings
+        unchanged; bytes moved are worked out for each size. The strip along the bottom is the engine the scheduler picks.</figcaption>
+        <svg id="a-sweep" viewBox="0 0 640 340" role="img" aria-labelledby="a-cross"></svg><p id="a-cross" class="across"></p></figure>
       <figure class="aroof"><svg id="a-roof" viewBox="0 0 640 300" role="img" aria-label="Roofline of each engine; the table above gives the same comparison as text"></svg>
         <figcaption>Each line is one engine's ceiling: it climbs while the engine waits for data, then flattens at the engine's peak speed.
         The upright line is this job. Both axes double at each step.</figcaption></figure>
@@ -256,6 +259,11 @@ CSS = r"""
 .aroof .ln.w{stroke:var(--control);stroke-width:3.5;opacity:1}.aroof .job{stroke:var(--ink);stroke-width:1.5}
 .aroof text{fill:var(--ink2);font-size:13px}.aroof text.w{fill:var(--ink);font-weight:700}.aroof circle{fill:var(--surface);stroke:var(--ink2);stroke-width:2}
 .aroof circle.w{fill:var(--control);stroke:var(--control)}
+.asweep .cap-top{margin:0 0 var(--sp-2);color:var(--ink2)}.asweep .cap-top b{color:var(--ink)}.across{margin:var(--sp-2) 0 0;font-size:var(--fs-2)}
+.asweep .sw{fill:none;stroke-width:2.25;stroke-linejoin:round}.asweep .now{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 4}
+.asweep .e0{stroke:var(--ink2);fill:var(--ink2)}.asweep .e1{stroke:var(--signal);fill:var(--signal)}.asweep .e2{stroke:var(--compute);fill:var(--compute)}
+.asweep .e3{stroke:var(--memory);fill:var(--memory)}.asweep .e4{stroke:var(--secure);fill:var(--secure)}.asweep .e5{stroke:var(--control);fill:var(--control)}
+.asweep path.sw{fill:none}.asweep rect{stroke:none}.asweep text.lab{stroke:none;font-weight:650}.asweep text.in{fill:var(--surface);stroke:none;font-weight:700;font-size:12px}
 @media (max-width:900px){.agrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:599px){.aroof{padding:var(--sp-3)}.aroof text{font-size:15px}#a-costs thead th{white-space:normal}#a-costs .phone{display:block}#a-costs :is(th,td):nth-child(n+4){display:none}}
 """
@@ -296,7 +304,7 @@ function draw(){autoBytes();const T=D.t[tgt],op=+$a('op').value,u=USES[op];
   const w=r.sel>=0?r.lanes[r.sel]:null;
   $a('sum').textContent=w?`${N[r.sel]}: ${fmt(w.comp)} cycles of work + ${fmt(w.setup)} setup + ${fmt(w.move)} moving data + ${st('q',r.sel,0,T.qmax,0)} queued = ${fmt(w.tpred)} predicted`+
     `${w.cal===w.tpred?'':`, ${fmt(w.cal)} after calibration`}. ${w.energy?`Energy adds ${fmt(w.energy)}, so the cost is ${fmt(w.cost)}.`:`Energy adds nothing here, so the cost is ${fmt(w.cost)}.`}`:'';
-  roof(T,r)}
+  roof(T,r);sweep(T,wd,r)}
 function roof(T,r){const nar=innerWidth<600,W=nar?360:640,X0=nar?44:56,X1=W-(nar?104:100),Y0=250,Y1=20,lo=Math.min(-6,r.lg_i-1),hi=Math.max(8,r.lg_i+1);
   const x=i=>X0+(i-lo)/(hi-lo)*(X1-X0),y=p=>Y0-p/8*(Y0-Y1),pw=p=>p<0?'1/'+2**-p:String(2**p);let s='';
   for(let p=0;p<=8;p+=2)s+=`<line class="gr" x1="${X0}" x2="${X1}" y1="${y(p)}" y2="${y(p)}"/><text x="${X0-8}" y="${y(p)+5}" text-anchor="end">${2**p}</text>`;
@@ -310,6 +318,40 @@ function roof(T,r){const nar=innerWidth<600,W=nar?360:640,X0=nar?44:56,X1=W-(nar
   order.forEach(e=>{if(r.lanes[e].ok)s+=`<circle class="${e===r.sel?'w':''}" r="${e===r.sel?7:5}" cx="${x(r.lg_i)}" cy="${y(at(T.rows[e],r.lg_i))}"/>`});
   for(const p in ends)s+=`<text class="${ends[p].includes(r.sel)?'w':''}" x="${X1+10}" y="${y(+p)+5}">${ends[p].sort().map(e=>N[e]).join(', ')}</text>`;
   $a('roof').setAttribute('viewBox',`0 0 ${W} 300`);$a('roof').innerHTML=s}
+// the same job at every size: which engine the scheduler picks, and where that changes
+const SPAN=[[1,65535,'array length'],[1,65535,'array length'],[1,65535,'array length'],[1,256,'matrix size n, for n × n × n'],[1,256,'size n, for n × n × n'],
+  [2,65535,'points'],[2,65535,'coefficients'],[16,(1<<24)-1,'message bytes'],[16,(1<<24)-1,'message bytes']];
+function sweep(T,wd,r){const nar=innerWidth<600,W=nar?360:640,X0=nar?46:60,X1=W-(nar?78:96),Y0=256,Y1=16,[a,b,xl]=SPAN[wd.op],sz=SZ[wd.dt],u=USES[wd.op];
+  const pol=+$a('pol').value,elig=pol<0?(1<<T.rows.length)-1:pol<T.rows.length?1<<pol:0,k=T.rows.map((_,e)=>st('k',e,4,255,64)),q=T.rows.map((_,e)=>st('q',e,0,T.qmax,0));
+  const pts=[];for(let i=0;i<=72;i++){const v=Math.round(a*(b/a)**(i/72));if(pts.length&&pts.at(-1).v===v)continue;
+    const j={...wd};u.forEach(d=>j[d]=v);
+    j.bytes=Math.min(16777215,wd.op>6?v:[v*sz,3*v*sz,v*sz,3*v*v*sz,3*v*v*sz,2*v*sz,2*v*sz][wd.op]);
+    pts.push({v,r:momAsk({wd:j,rows:T.rows,k,q,elig,glob:D.glob,qmax:T.qmax})})}
+  const on=T.rows.map((_,e)=>pts.some(p=>p.r.lanes[e].ok)),cs=pts.flatMap(p=>p.r.lanes.filter(l=>l.ok).map(l=>l.cost));
+  const svg=$a('sweep');svg.setAttribute('viewBox',`0 0 ${W} 340`);
+  if(!cs.length){svg.innerHTML='';$a('cross').textContent='No engine can run this job at any size.';return}
+  const lo=Math.floor(Math.log10(Math.max(1,Math.min(...cs)))),hi=Math.ceil(Math.log10(Math.max(...cs)+1)),L=Math.log;
+  const x=v=>X0+(L(v)-L(a))/(L(b)-L(a))*(X1-X0),y=c=>Y0-(Math.log10(Math.max(c,1))-lo)/Math.max(1,hi-lo)*(Y0-Y1);
+  const kf=n=>n>=1e6?n/1e6+'M':n>=1e3?n/1e3+'k':String(n);let s='';
+  for(let p=lo;p<=hi;p++)s+=`<line class="gr" x1="${X0}" x2="${X1}" y1="${y(10**p)}" y2="${y(10**p)}"/><text x="${X0-8}" y="${y(10**p)+5}" text-anchor="end">${kf(10**p)}</text>`;
+  for(let p=Math.ceil(Math.log2(a));p<=Math.log2(b);p+=nar?(b>4096?8:4):(b>4096?4:2))s+=`<text x="${x(2**p)}" y="${Y0+54}" text-anchor="middle">${fmt(2**p)}</text>`;
+  s+=`<text x="${(X0+X1)/2}" y="${Y0+78}" text-anchor="middle">${xl}</text><text x="${X0}" y="10">cost (log scale)</text>`;
+  const ends=[];T.rows.forEach((_,e)=>{if(!on[e])return;let d='',pen=false;
+    pts.forEach(p=>{const l=p.r.lanes[e];if(!l.ok){pen=false;return}d+=(pen?'L':'M')+x(p.v).toFixed(1)+','+y(l.cost).toFixed(1);pen=true});
+    s+=`<path class="sw e${e}" d="${d}"/>`;const last=[...pts].reverse().find(p=>p.r.lanes[e].ok);ends.push({e,y:y(last.r.lanes[e].cost)})});
+  ends.sort((p,q)=>p.y-q.y).forEach((p,i,A)=>{if(i&&p.y-A[i-1].y<15)p.y=A[i-1].y+15});
+  ends.forEach(p=>s+=`<text class="lab e${p.e}" x="${X1+8}" y="${p.y+5}">${N[p.e]}</text>`);
+  // the winner strip, one run per engine
+  const runs=[];pts.forEach((p,i)=>{const w=p.r.sel;if(runs.length&&runs.at(-1).w===w)runs.at(-1).j=i;else runs.push({w,i,j:i})});
+  const mid=i=>i<=0?X0:i>=pts.length-1?X1:(x(pts[i].v)+x(pts[i+1].v))/2,midL=i=>i<=0?X0:(x(pts[i-1].v)+x(pts[i].v))/2;
+  runs.forEach(R=>{const x0=midL(R.i),x1=mid(R.j);if(R.w<0){s+=`<rect x="${x0}" y="${Y0+12}" width="${x1-x0}" height="22" class="gr" fill="none"/>`;return}
+    s+=`<rect class="e${R.w}" x="${x0}" y="${Y0+12}" width="${Math.max(1,x1-x0)}" height="22" rx="3"/>`;
+    if(x1-x0>N[R.w].length*8+8)s+=`<text class="in" x="${(x0+x1)/2}" y="${Y0+27}" text-anchor="middle">${N[R.w]}</text>`});
+  const cur=u.length?Math.round(Math.cbrt(u.reduce((m,d)=>m*Math.max(1,wd[d]),1)**(3/u.length))):Math.max(1,wd.bytes);
+  if(cur>=a&&cur<=b)s+=`<line class="now" x1="${x(cur)}" x2="${x(cur)}" y1="${Y1}" y2="${Y0+38}"/>`;
+  svg.innerHTML=s;
+  const say=runs.map(R=>{const f=pts[R.i].v,t=pts[R.j].v,who=R.w<0?'no engine':N[R.w];return f===t?`${who} at ${fmt(f)}`:`${who} from ${fmt(f)} to ${fmt(t)}`});
+  $a('cross').textContent=(runs.length>1?'The pick changes with size: ':'One engine at every size: ')+say.join('; ')+'.'+(runs.length>3?' The pick flips back and forth because the scheduler rounds each size down to a power of two before it compares, so costs rise in steps, not smoothly.':'')}
 function preset(p){own=false;[['op',p[1]],['dt',p[2]],['m',p[3]],['n',p[4]],['k',p[5]]].forEach(([i,v])=>$a(i).value=v);if(p[1]>6)$a('bytes').value=p[3];$a('pol').value='-1';draw()}
 D.presets.forEach(p=>{const b=document.createElement('button');b.type='button';b.textContent=p[0];b.onclick=()=>preset(p);document.querySelector('.apre').append(b)});
 $a('lat').value='1';$a('pwr').value='1';setTarget();

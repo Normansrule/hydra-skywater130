@@ -528,7 +528,27 @@ def render(metrics):
                           for f in rg["result"])
 
     # ---- evidence ---------------------------------------------------------
-    ver_rows = "".join(f"<tr><td>{esc(v['what'])}</td><td class='num'>{esc(v['result'])}</td>"
+    ev_fams = (("sim", "Simulation", "tests against a model, on RTL or on the netlist", ("simulation", "gate level", "end to end")),
+               ("ref", "Against another model", "the same inputs through an independent or older model", ("outside reference", "differential")),
+               ("formal", "Formal proof", "a property proved for every input, under stated assumptions", ("induction", "k-induction", "formal", "non-interference", "bounded")),
+               ("mut", "Fault injection", "named breaks put in on purpose; each must be caught", ("fault injection",)))
+    def ev_fam(kind):
+        for key, *_, kinds in ev_fams:
+            if kind in kinds or any(kind.startswith(k) for k in kinds if k == "bounded"):
+                return key
+        return "other"
+    ev_n = {k: sum(ev_fam(v["kind"]) == k for v in metrics["verification"]) for k, *_ in ev_fams}
+    ev_n["other"] = len(metrics["verification"]) - sum(ev_n.values())
+    ev_all = max(1, len(metrics["verification"]))
+    ev_strip = ('<div class="evs" role="group" aria-label="Show checks by kind">' + "".join(
+        f'<button type="button" class="evs-b f-{k}" data-fam="{k}" aria-pressed="false"><span class="evs-n">{ev_n[k]}</span>'
+        f'<b>{esc(t)}</b><small>{esc(d)}</small><i style="width:{100 * ev_n[k] / ev_all:.1f}%"></i></button>'
+        for k, t, d, _ in ev_fams if ev_n[k]) +
+        (f'<button type="button" class="evs-b f-other" data-fam="other" aria-pressed="false"><span class="evs-n">{ev_n["other"]}</span><b>Other</b>'
+         f'<small>kinds not grouped above</small><i style="width:{100 * ev_n["other"] / ev_all:.1f}%"></i></button>' if ev_n["other"] else "") +
+        f'<a class="evs-b f-open" href="#ev-open"><span class="evs-n">{len(metrics["pending"])}</span><b>Not done</b><small>open items, listed at the end of this tab</small></a></div>'
+        f'<p class="evs-note" id="evs-note" aria-live="polite">All {len(metrics["verification"])} checks shown. Pick a kind to show only those.</p>')
+    ver_rows = "".join(f"<tr data-fam='{ev_fam(v['kind'])}'><td>{esc(v['what'])}</td><td class='num'>{esc(v['result'])}</td>"
                        f"<td>{esc(v['kind'])}</td><td><code>make {esc(v['target'])}</code></td></tr>"
                        for v in metrics["verification"])
     pend = "".join(f"<li>{esc(p)}</li>" for p in metrics["pending"])
@@ -598,7 +618,7 @@ def render(metrics):
         fpga_text=fpga_text(die.get('fpga'), fpga_phases(die.get('fpga'), rg)),
         status=st_html, tour=tour, views="".join(views), build_opts=build_opts,
         cards="".join(card_html), pin_svg=pin_svg(tp), pin_rows=pin_rows, reg_rows=reg_rows,
-        status_bits=status_bits, result_bits=result_bits, ver_rows=ver_rows, pend=pend,
+        status_bits=status_bits, result_bits=result_bits, ver_rows=ver_rows, ev_strip=ev_strip, pend=pend,
         contra_rows=contra_rows or "<tr><td colspan=3>None recorded.</td></tr>",
         trace_rows=trace_rows, labels="".join(f"<li><b>{esc(k)}</b>: {esc(v)}</li>" for k, v in LABELS.items()),
         tile_ver=esc(t_last["version"]), period=t_last["period_ns"],
@@ -1334,6 +1354,23 @@ th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line2);vert
 thead th{font-size:var(--fs-1);font-weight:600;color:var(--ink2);border-bottom-color:var(--line)}
 tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
 .tablewrap{overflow-x:auto;background:var(--surface);border-radius:var(--r)}
+@media (max-width:599px){table.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+table.stack,table.stack tbody,table.stack tr{display:block;width:auto}table.stack tr{padding:var(--sp-2) var(--sp-3);border-bottom:1px solid var(--line2)}
+table.stack tbody tr:last-child{border-bottom:0}table.stack tr[hidden]{display:none}
+table.stack :is(td,th){display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:var(--sp-2);padding:3px 0;border:0;text-align:left;overflow-wrap:anywhere}
+table.stack :is(td,th)::before{content:attr(data-label);color:var(--ink2);font-size:var(--fs-1);font-weight:600;padding-top:2px}
+table.stack :is(td,th)[data-label=""]{display:block}table.stack :is(td,th)[data-label=""]::before{content:none}
+table.stack :is(td,th):empty{display:none}}
+@media (min-width:600px){.tablewrap td>code:only-child{white-space:nowrap}}
+.evs{display:grid;gap:var(--sp-3);grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));margin:var(--sp-4) 0 var(--sp-2)}
+.evs-b{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;column-gap:var(--sp-3);row-gap:2px;align-items:start;text-align:left;font:inherit;color:var(--ink);
+  background:var(--surface);border:1px solid var(--line2);border-radius:var(--r);padding:var(--sp-3) var(--sp-4) calc(var(--sp-3) + 6px);cursor:pointer;overflow:hidden;text-decoration:none}
+.evs-b:hover{border-color:var(--line)}.evs-b[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+.evs-n{grid-row:span 2;font-size:2rem;font-weight:700;line-height:1;min-width:1.3em;font-variant-numeric:tabular-nums}.evs-b b{font-size:var(--fs-2)}
+.evs-b small{grid-column:2;color:var(--ink2);font-size:var(--fs-1);line-height:1.35}
+.evs-b i{position:absolute;left:0;bottom:0;height:5px;background:currentColor;opacity:.85}
+.f-sim{color:var(--signal)}.f-ref{color:var(--memory)}.f-formal{color:var(--secure)}.f-mut{color:var(--compute)}.f-other{color:var(--ink2)}.f-open{color:var(--control)}
+.evs-b :is(b,small){color:var(--ink)}.evs-b small{color:var(--ink2)}.evs-note{font-size:var(--fs-1);color:var(--ink2);margin:0 0 var(--sp-3)}
 table.io{font-size:var(--fs-1)}
 ul.cites{font-size:var(--fs-1);color:var(--ink2)}.warnline{color:var(--control);list-style:none;margin-left:-1em}
 .grid2{display:grid;gap:var(--sp-5);grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
@@ -1736,14 +1773,15 @@ cd ~/src/hydra-skywater130 && make atlas site       # re-derive builds, re-recor
   <h2 id="h-ev">Evidence</h2>
   <p>Each check names the command that reproduces it. A proof establishes its property under its stated assumptions
   and nothing wider; a simulation establishes agreement on the tested inputs.</p>
-  <div class="tablewrap"><table><thead><tr><th>Check</th><th class="num">Scale</th><th>Kind</th><th>Run with</th></tr></thead><tbody>{ver_rows}</tbody></table></div>
+  {ev_strip}
+  <div class="tablewrap"><table id="ev-table"><thead><tr><th>Check</th><th class="num">Scale</th><th>Kind</th><th>Run with</th></tr></thead><tbody>{ver_rows}</tbody></table></div>
   <h3>Recorded traces on this page</h3>
   <div class="tablewrap"><table><thead><tr><th>Trace</th><th>Label</th><th>Test</th><th>Result</th><th>Commit</th></tr></thead><tbody>{trace_rows}</tbody></table></div>
   <h3>Where the documents and the RTL disagree</h3>
   <p>Found while writing the cards, by reading the RTL and, where marked VERIFIED-SIM, by simulation. The atlas, the
   READMEs and the figures follow the RTL; the RTL, its comments and the other documents are not changed by this work.</p>
   <div class="tablewrap"><table><thead><tr><th>Claim</th><th>What the RTL does</th><th>Status</th></tr></thead><tbody>{contra_rows}</tbody></table></div>
-  <h3>Not done</h3><ul>{pend}</ul>
+  <h3 id="ev-open">Not done</h3><ul>{pend}</ul>
 </section>
 </main>
 
@@ -1995,6 +2033,18 @@ let t0='system';try{t0=localStorage.getItem('atlas-theme')||'system'}catch(e){}
 $$('.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t0));if(t0!=='system')document.documentElement.setAttribute('data-theme',t0);
 if(Object.keys(T).length){tsel.value=T.crossover?'crossover':Object.keys(T)[0];load(tsel.value)}
 worked();route();
+// evidence: show one kind of check at a time
+const evT=document.getElementById('ev-table');if(evT){const bs=$$('.evs button'),note=document.getElementById('evs-note'),all=evT.tBodies[0].rows.length;
+  bs.forEach(b=>b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';bs.forEach(x=>x.setAttribute('aria-pressed',x===b&&on));
+    [...evT.tBodies[0].rows].forEach(r=>r.hidden=on&&r.dataset.fam!==b.dataset.fam);
+    note.textContent=on?`${[...evT.tBodies[0].rows].filter(r=>!r.hidden).length} of ${all} checks shown: ${b.querySelector('b').textContent.toLowerCase()}. Pick it again to show all.`:`All ${all} checks shown. Pick a kind to show only those.`}))}
+// phones: tables of three or more columns become one small card per row, each value under its column's name
+const stackT=t=>{const hs=[...t.tHead.rows[0].cells].map(c=>c.textContent.trim());
+  if(!t.classList.contains('stack')){t.classList.add('stack');t.setAttribute('role','table');t.tHead.rows[0].setAttribute('role','row');[...t.tHead.rows[0].cells].forEach(c=>c.setAttribute('role','columnheader'))}
+  [...t.tBodies].forEach(b=>[...b.rows].forEach(r=>{if(r.dataset.st)return;r.dataset.st=1;r.setAttribute('role','row');
+    [...r.cells].forEach((c,i)=>{c.dataset.label=hs[i]||'';c.setAttribute('role',c.tagName==='TH'?'rowheader':'cell')})}))};
+const stackAll=()=>$$('.tablewrap table').forEach(t=>{if(t.tHead&&t.tHead.rows[0]&&t.tHead.rows[0].cells.length>=3&&!t.matches('.costs,.mini'))stackT(t)});
+stackAll();let stq=0;new MutationObserver(()=>{if(!stq)stq=requestAnimationFrame(()=>{stq=0;stackAll()})}).observe(document.querySelector('main')||document.body,{childList:true,subtree:true});
 })();
 """
 
