@@ -156,6 +156,38 @@ place-and-route numbers beside it on the page come from `docs/metrics.json`.
 The frames are drawn from recorded runs of passing tests, not typed in. One more view: the
 [logical architecture](docs/img/atlas-architecture.png) of any build.
 
+Ask the scheduler yourself on the [Scheduler](https://normansrule.github.io/hydra-skywater130/#ask) tab: describe a
+job and the page costs it on every engine with the scheduler's own arithmetic, a port that
+`python3 tools/ask_vectors.py --check` holds equal to the RTL on 1,000 random jobs and 38 recorded tile decisions.
+The engine speeds it starts from are nominal figures, not measurements.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/atlas-scheduler.dark.png">
+  <img src="docs/img/atlas-scheduler.png" width="100%" alt="The Scheduler tab: six example jobs, a form for target, operation, data type, sizes, bytes moved, hints and engine policy, and the verdict for a 4 by 4 by 4 INT8 matrix multiply on the OpenFrame chip: the vector unit gets it at cost 39 against 71 for the TPU and 173 for the CPU; the NTT and crypto slots, latency models on the chip, cannot run the operation.">
+</picture>
+
+The same job at every size shows where each engine takes over; for an INT8 matrix multiply the vector unit wins up
+to n = 7 and the TPU from n = 8. The costs rise in steps because the scheduler rounds sizes to powers of two:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/atlas-sweep.dark.png">
+  <img src="docs/img/atlas-sweep.png" width="100%" alt="Where each engine wins: the cost of an n by n by n INT8 matrix multiply on the CPU, vector unit and TPU for n from 1 to 256 on a log scale, with a strip below naming the engine picked: CPU at 1, vector unit from 2 to 7, TPU from 8 to 256. A dashed line marks the current size, 4.">
+</picture>
+
+The [Design review](https://normansrule.github.io/hydra-skywater130/#review) tab presents tapeout, bring-up and
+FPGA slide by slide, each slide naming its evidence; the [Evidence](https://normansrule.github.io/hydra-skywater130/#evidence)
+tab groups every check by kind and filters the table:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/atlas-review.dark.png">
+  <img src="docs/img/atlas-review.png" width="100%" alt="The design review's first slide: HYDRA-130, a hardware scheduler that costs every engine allowed to run a job, dispatches to the cheapest and recalibrates from the measured time; three cards give each target's status: Tiny Tapeout tile hardened with sign-off clean, OpenFrame chip RTL simulated and never hardened, FPGA synthesized and simulated with no board run yet.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/atlas-evidence.dark.png">
+  <img src="docs/img/atlas-evidence.png" width="100%" alt="The Evidence tab: five buttons counting the checks by kind, 19 simulation, 7 against another model, 10 formal proof, 2 fault injection, and 11 items not done, above the table of checks with each one's scale, kind and the make command that runs it.">
+</picture>
+
 ## As built: one named build
 
 <picture>

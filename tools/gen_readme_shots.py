@@ -18,7 +18,8 @@ These are pictures of the page, not evidence: readme-check does not compare
 them, because a browser renders fonts slightly differently from machine to
 machine. Re-run after a visible change to the page:
 
-    python3 tools/gen_readme_shots.py
+    python3 tools/gen_readme_shots.py                     # every view
+    python3 tools/gen_readme_shots.py atlas-evidence ...  # only the named views
 """
 import glob, json, os, pathlib, subprocess, tempfile
 
@@ -38,6 +39,10 @@ SHOTS = [
     ("atlas-demo", "demos/crossover/4391", 1180, None, ["docs/img"]),
     ("atlas-array", "demos/tpu/60", 1050, None, ["docs/img"]),
     ("atlas-architecture", "architecture", 820, None, ["docs/img"]),
+    ("atlas-scheduler", "ask", 980, None, ["docs/img"]),
+    ("atlas-sweep", "ask", 820, ".asweep", ["docs/img"]),
+    ("atlas-review", "review", 900, None, ["docs/img"]),
+    ("atlas-evidence", "evidence", 820, None, ["docs/img"]),
     ("atlas-layout", "layout", 1000, "#explorer", ["docs/img", "tt/tile/docs/img"]),
     ("atlas-tile", "tile", 1100, None, ["tt/tile/docs/img"]),
     ("atlas-recovery", "demos/recovery/12540", 1180, None, ["tt/tile/docs/img"]),
@@ -54,11 +59,15 @@ def chrome():
     return found[-1]
 
 
-def main():
+def main(only=()):
     from PIL import Image
+    unknown = set(only) - {s[0] for s in SHOTS}
+    if unknown:
+        raise SystemExit(f"gen_readme_shots: no view named {', '.join(sorted(unknown))}")
+    shots = [s for s in SHOTS if not only or s[0] in only]
     with tempfile.TemporaryDirectory() as tmp:
         jobs = []
-        for name, h, height, scroll, dests in SHOTS:
+        for name, h, height, scroll, dests in shots:
             for dark, suffix in ((False, ""), (True, ".dark")):
                 j = {"out": f"{tmp}/{name}{suffix}.png", "hash": h, "width": 1440, "height": height,
                      "dark": dark, "load": 4500, "wait": 2600}
@@ -71,7 +80,7 @@ def main():
         jf = pathlib.Path(tmp) / "jobs.json"
         jf.write_text(json.dumps(spec))
         subprocess.run(["node", str(ROOT / "tools/atlas_shots.mjs"), str(jf)], check=True, capture_output=True)
-        for name, h, height, scroll, dests in SHOTS:
+        for name, h, height, scroll, dests in shots:
             for suffix in ("", ".dark"):
                 im = Image.open(f"{tmp}/{name}{suffix}.png").convert("RGB")
                 im = im.resize((1200, round(im.height * 1200 / 1440)), Image.LANCZOS)
@@ -83,4 +92,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(tuple(sys.argv[1:]))
