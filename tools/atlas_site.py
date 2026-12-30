@@ -395,6 +395,21 @@ def _and(xs):
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
 
 
+def engines_text(real, model):
+    """The chip card's engine line: what the chip top instantiates, and whether the host can see their results."""
+    t = f"{_and(real)} in the chip top" + (f"; {_and(model)} {'is a latency model' if len(model) == 1 else 'are latency models'}"
+                                          if model else "; every slot is a real engine")
+    rtl = " ".join(f.read_text() for d in ("sky130/rtl", "sys/rtl") for f in (ROOT / d).glob("*.sv"))
+    arith = [e for e in real if e.lower() in ("vector", "tpu")]
+    if arith and "ENGSUM" not in rtl:
+        t += (f". Nothing outside the chip can read the {_and(arith)} results yet, so synthesis drops their arithmetic. "
+              "v76, not released yet, adds ENGSUM, which makes a checksum of those results (not the results themselves) readable through the pads")
+    core = atlas_core.data()
+    if core and atlas_core.hollow(core):
+        t += f". The {core['run']} core layout, from the v76 working copy, holds only their controllers"
+    return t + "."
+
+
 def status_cards(timing, metrics, derived):
     t = timing[-1]
     worst = min(c[1] for c in t["corners"])
@@ -412,9 +427,10 @@ def status_cards(timing, metrics, derived):
           ("Gate level", f"{gl} tile tests on that run's netlist"),
           ("Source", t["source"])]),
         ("chip", "SkyWater 130 OpenFrame chip",
-         "Simulated through its pads. Never hardened: no layout, no timing, no DRC or LVS.",
+         ("Simulated through its pads. The chip has never been hardened: no padframe layout, no chip-level timing, DRC or LVS."
+          + (f" The core block inside it has a layout run ({atlas_core.data()['run']}, Manufacturing tab)." if atlas_core.data() else "")),
          [("Top", "scheduler, system tile, pad multiplexer, I2C target, reset synchroniser"),
-          ("Engines", f"{_and(real)} in the chip top" + (f"; {_and(model)} {'is a latency model' if len(model) == 1 else 'are latency models'}" if model else "; every slot is a real engine")),
+          ("Engines", engines_text(real, model)),
           ("Memory", " + ".join(f"{v} {k}" for k, v in atlas_schematic.sram_macros().items()) + " SRAM macros of 2 KiB"),
           ("Check", "make sky130-mcu (through the pads), make lint (Verilator -Wall, 0 warnings)"),
           ("Next", "harden the core as it is now, then the whole chip" if atlas_schematic.core_run_note() else "harden the whole chip")]),
