@@ -47,6 +47,12 @@ def gather():
         "replays": str(len(traces)), "version": t["version"], "breaks": str(tile_breaks()),
         "older": [r["version"] for r in runs[:-1] if r.get("version")],
     }
+    core = ROOT / "docs/tapeout/core_layout.json"
+    if core.exists():                    # the core block's own layout run (tools/render_core.py)
+        k = json.loads(core.read_text())
+        want["core"] = {"run": k["run"], "cells": {c(b["cells"]) for b in k["blocks"]} | {c(sum(b["cells"] for b in k["blocks"]))},
+                        "metres": f'{k["routed_total_um"] / 1e6:.1f}', "routed": c(k["routed_total_um"]),
+                        "router": c(k["router_wirelength_um"])}
     return want
 
 
@@ -61,8 +67,18 @@ def check():
     for name in ("README.md", "tt/tile/README.md", "tt/tile/docs/info.md", "docs/COMMANDS.md"):
         for i, line in enumerate((ROOT / name).read_text().splitlines(), 1):
             say = lambda what, got, exp: bad.append(f"{name}:{i}: says {got} {what}, the data says {exp}")
+            core = w.get("core") if w.get("core") and ("core-layout" in line or f'run {w["core"]["run"]}' in line) else None
             for m in re.finditer(r"(\d{1,3}(?:,\d{3})+) cells", line):
-                if m.group(1) != w["cells"]: say("cells", m.group(1), w["cells"])
+                if core:
+                    if m.group(1) not in core["cells"]: say("core cells", m.group(1), ", ".join(sorted(core["cells"])))
+                elif m.group(1) != w["cells"]: say("cells", m.group(1), w["cells"])
+            if core:
+                for m in re.finditer(r"([\d.]+) metres of signal wire", line):
+                    if m.group(1) != core["metres"]: say("metres of core wire", m.group(1), core["metres"])
+            if w.get("core"):
+                m = re.search(r"([\d,]+) µm, agrees with the router's own ([\d,]+) µm", line)
+                if m and (m.group(1), m.group(2)) != (w["core"]["routed"], w["core"]["router"]):
+                    say("µm of core wire (read, router)", f"{m.group(1)}, {m.group(2)}", f'{w["core"]["routed"]}, {w["core"]["router"]}')
             for m in re.finditer(r"(\d{1,3}(?:,\d{3})+) (?:n|N)ets", line):
                 if m.group(1) not in (w["nets"], w["switched"]): say("nets", m.group(1), f'{w["nets"]} (or {w["switched"]} switched)')
             for m in re.finditer(r"(\d{1,3}(?:,\d{3})*) metal-([1-4])", line):

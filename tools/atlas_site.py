@@ -34,6 +34,7 @@ import atlas_schematic           # noqa: E402
 import atlas_status              # noqa: E402
 import atlas_ask                 # noqa: E402
 import atlas_runbook             # noqa: E402
+import atlas_core                # noqa: E402
 
 ATLAS = ROOT / "docs/atlas"
 REPO = "Normansrule/hydra-skywater130"
@@ -155,6 +156,7 @@ def stale_sources(derived, traces, phys, die=None):
                 bad.append(f"trace {tid}: {f} changed since it was recorded (make atlas-traces)")
     if (ROOT / "docs/img/layout.png").exists() and sha("docs/img/layout.png") != sha("docs/site/media/layout.png"):
         bad.append("docs/site/media/layout.png is not docs/img/layout.png (make atlas-physical copies it)")
+    bad += atlas_core.stale()
     if phys and sha("tt/tile/src/project.v") != phys["run"]["project_v_sha256"]:
         bad.append("physical.json: project.v changed since the layout was mapped; re-map a run of the new netlist")
     return sorted(set(bad))
@@ -608,7 +610,7 @@ def render(metrics):
                   "; ".join(esc(p) for p in problems[:6]) + "</div>")
 
     return PAGE.format(
-        css=CSS + PERF_CSS + atlas_anime.CSS + atlas_boards.CSS + atlas_mfg.CSS + atlas_lens_view.CSS + atlas_review.CSS + atlas_schematic.CSS + atlas_status.CSS + atlas_ask.CSS + atlas_runbook.CSS + '.bp-fig{margin:var(--sp-3) 0;overflow-x:auto;border-radius:12px}.bp-fig svg{display:block;width:100%;height:auto;min-width:980px}' + '.ttfit-fig{margin:var(--sp-3) 0 0}.ttfit{display:block;width:100%;height:auto;max-width:1200px}@media (max-width:760px){.ttfit-fig{overflow-x:auto}.ttfit{min-width:720px}}', js=JS + DIE_JS + FPGA_JS + NUM_JS + REVEAL_JS + LAMP_JS + atlas_boards.JS + MOTION_JS + PERF_JS + atlas_lens_view.JS + atlas_anime.JS + atlas_review.JS + atlas_schematic.JS + atlas_status.JS + atlas_ask.JS + atlas_runbook.JS, anime=atlas_anime.bundle(), switch=atlas_anime.section(cx), boards=atlas_boards.section(metrics), mfg=atlas_mfg.section(), mfg_intro=atlas_mfg.INTRO, ttfit=atlas_ttfit.site_svg(), lens=atlas_lens_view.section(), blueprint=atlas_blueprint.site_svg(), review=atlas_review.section(metrics), schematic=atlas_schematic.section(), sb_tile=atlas_status.tile(), sb_boards=atlas_status.boards(metrics), sb_mfg=atlas_status.mfg(metrics), tt_slot='4×4',
+        css=CSS + PERF_CSS + atlas_anime.CSS + atlas_boards.CSS + atlas_mfg.CSS + atlas_lens_view.CSS + atlas_review.CSS + atlas_schematic.CSS + atlas_status.CSS + atlas_ask.CSS + atlas_runbook.CSS + atlas_core.CSS + '.bp-fig{margin:var(--sp-3) 0;overflow-x:auto;border-radius:12px}.bp-fig svg{display:block;width:100%;height:auto;min-width:980px}' + '.ttfit-fig{margin:var(--sp-3) 0 0}.ttfit{display:block;width:100%;height:auto;max-width:1200px}@media (max-width:760px){.ttfit-fig{overflow-x:auto}.ttfit{min-width:720px}}', js=JS + DIE_JS + FPGA_JS + NUM_JS + REVEAL_JS + LAMP_JS + atlas_boards.JS + MOTION_JS + PERF_JS + atlas_lens_view.JS + atlas_anime.JS + atlas_review.JS + atlas_schematic.JS + atlas_status.JS + atlas_ask.JS + atlas_runbook.JS, anime=atlas_anime.bundle(), switch=atlas_anime.section(cx), boards=atlas_boards.section(metrics), mfg=atlas_mfg.section() + atlas_core.section(), mfg_intro=atlas_mfg.INTRO, ttfit=atlas_ttfit.site_svg(), lens=atlas_lens_view.section(), blueprint=atlas_blueprint.site_svg(), review=atlas_review.section(metrics), schematic=atlas_schematic.section(), sb_tile=atlas_status.tile(), sb_boards=atlas_status.boards(metrics), sb_mfg=atlas_status.mfg(metrics), tt_slot='4×4',
         apps=atlas_mfg.applications((facts['sel']['c'] - facts['go']) if facts and facts.get('sel') else None,
                                     t_last.get('period_ns')), data=blob, light=T.css_vars(T.LIGHT) + ";--grain:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .02 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E\")",
         dark=T.css_vars(T.DARK) + ";--grain:none", fonts=fonts,
@@ -2043,7 +2045,7 @@ const stackT=t=>{const hs=[...t.tHead.rows[0].cells].map(c=>c.textContent.trim()
   if(!t.classList.contains('stack')){t.classList.add('stack');t.setAttribute('role','table');t.tHead.rows[0].setAttribute('role','row');[...t.tHead.rows[0].cells].forEach(c=>c.setAttribute('role','columnheader'))}
   [...t.tBodies].forEach(b=>[...b.rows].forEach(r=>{if(r.dataset.st)return;r.dataset.st=1;r.setAttribute('role','row');
     [...r.cells].forEach((c,i)=>{c.dataset.label=hs[i]||'';c.setAttribute('role',c.tagName==='TH'?'rowheader':'cell')})}))};
-const stackAll=()=>$$('.tablewrap table').forEach(t=>{if(t.tHead&&t.tHead.rows[0]&&t.tHead.rows[0].cells.length>=3&&!t.matches('.costs,.mini'))stackT(t)});
+const stackAll=()=>$$('.tablewrap table').forEach(t=>{if(t.tHead&&t.tHead.rows[0]&&t.tHead.rows[0].cells.length>=3&&!t.matches('.costs,.mini,.nostack'))stackT(t)});
 stackAll();let stq=0;new MutationObserver(()=>{if(!stq)stq=requestAnimationFrame(()=>{stq=0;stackAll()})}).observe(document.querySelector('main')||document.body,{childList:true,subtree:true});
 })();
 """

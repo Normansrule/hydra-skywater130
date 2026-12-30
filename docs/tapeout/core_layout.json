@@ -1,0 +1,246 @@
+{
+ "_comment": "Written by tools/render_core.py from one layout run's DEF and metrics.json. A picture and counts of that run, not a tapeout sign-off; the open warnings are listed with it.",
+ "run": "fs7f",
+ "run_dir": "~/agent-work/feat/sky130/harden/mcu_core5/runs/fs7f",
+ "design": "hydra_mcu_core",
+ "def_sha256": "2bbb03510263c629ad31d30476d5127339b4b4ea56369a203c299ab69eb1a3a8",
+ "die_um": [
+  3000.0,
+  4600.0
+ ],
+ "macros": 17,
+ "macro_cells": [
+  "sky130_sram_2kbyte_1rw1r_32x512_8"
+ ],
+ "macro_list": [
+  {
+   "name": "u_sys.g_real_cpu.u_cpu.g_cached.g_sram.u_mem.g_lane[0].g_bank[0].g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 45.0,
+   "y": 120.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_cpu.u_cpu.g_cached.g_sram.u_mem.g_lane[1].g_bank[0].g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 45.0,
+   "y": 759.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_cpu.u_cpu.g_cached.g_sram.u_mem.g_lane[2].g_bank[0].g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 45.0,
+   "y": 1398.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_cpu.u_cpu.g_cached.g_sram.u_mem.g_lane[3].g_bank[0].g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 45.0,
+   "y": 2037.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_cpu.u_cpu.g_cached.g_sram.u_mem.g_lane[4].g_bank[0].g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 2271.0,
+   "y": 120.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_cpu.u_cpu.g_cached.g_sram.u_mem.g_lane[5].g_bank[0].g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 2271.0,
+   "y": 759.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_cpu.u_cpu.g_cached.g_sram.u_mem.g_lane[6].g_bank[0].g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 2271.0,
+   "y": 1398.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_cpu.u_cpu.g_cached.g_sram.u_mem.g_lane[7].g_bank[0].g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 2271.0,
+   "y": 2037.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_hash.u_crypto.genblk1.g_sram.u_bank.g_bank[0].g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 1158.0,
+   "y": 4113.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_ntt.u_ntt.genblk1.g_shared.u_banks.g_ab[0].u_ab.g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 45.0,
+   "y": 2835.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_ntt.u_ntt.genblk1.g_shared.u_banks.g_ab[1].u_ab.g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 2271.0,
+   "y": 2835.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_ntt.u_ntt.genblk1.g_shared.u_banks.g_ab[2].u_ab.g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 45.0,
+   "y": 3474.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_ntt.u_ntt.genblk1.g_shared.u_banks.g_ab[3].u_ab.g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 2271.0,
+   "y": 3474.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_ntt.u_ntt.genblk1.g_shared.u_banks.g_cm[0].u_cm.g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 1158.0,
+   "y": 2835.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_ntt.u_ntt.genblk1.g_shared.u_banks.g_cm[1].u_cm.g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 1158.0,
+   "y": 3474.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_ntt.u_ntt.genblk1.g_shared.u_banks.g_cm[2].u_cm.g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 45.0,
+   "y": 4113.0,
+   "w": 683.1,
+   "h": 416.54
+  },
+  {
+   "name": "u_sys.g_real_ntt.u_ntt.genblk1.g_shared.u_banks.g_cm[3].u_cm.g_macro.u_ram",
+   "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+   "x": 2271.0,
+   "y": 4113.0,
+   "w": 683.1,
+   "h": 416.54
+  }
+ ],
+ "blocks": [
+  {
+   "label": "CPU (Sixfold RV64) and its caches",
+   "role": "cat1",
+   "cells": 131265,
+   "area_mm2": 1.6324
+  },
+  {
+   "label": "NTT butterflies",
+   "role": "cat3",
+   "cells": 52620,
+   "area_mm2": 0.55
+  },
+  {
+   "label": "Crypto (SHA-256)",
+   "role": "cat5",
+   "cells": 13894,
+   "area_mm2": 0.1733
+  },
+  {
+   "label": "Secure boot",
+   "role": "cat8",
+   "cells": 9276,
+   "area_mm2": 0.1164
+  },
+  {
+   "label": "TPU and vector unit",
+   "role": "cat6",
+   "cells": 394,
+   "area_mm2": 0.0046
+  },
+  {
+   "label": "Scheduler, registers, ABI v2, crossbar, SPI",
+   "role": "cat2",
+   "cells": 14827,
+   "area_mm2": 0.1938
+  },
+  {
+   "label": "Top level: buffers, antenna diodes, glue",
+   "role": "dim",
+   "cells": 120968,
+   "area_mm2": 0.9929
+  }
+ ],
+ "routed_um": {
+  "li1": 0,
+  "met1": 6713636,
+  "met2": 8204798,
+  "met3": 2627734,
+  "met4": 2302265,
+  "met5": 64664
+ },
+ "routed_total_um": 19913096,
+ "router_wirelength_um": 19912041,
+ "metrics": {
+  "design__instance__count": 1456787,
+  "design__instance__count__stdcell": 447566,
+  "design__instance__count__macros": 17,
+  "design__instance__utilization": 0.630865,
+  "timing__setup__ws": 13.031567305218859,
+  "timing__hold__ws": 0.09957901451938611,
+  "magic__drc_error__count": 0,
+  "route__drc_errors": 0,
+  "design__lvs_error__count": 0,
+  "design__xor_difference__count": 0,
+  "antenna__violating__nets": 0,
+  "design__max_slew_violation__count": 8545,
+  "design__max_cap_violation__count": 379,
+  "design__max_fanout_violation__count": 4608,
+  "power__total": 0.06410336494445801
+ },
+ "hold_ws_ns": {
+  "max_ff_n40C_1v95": 0.09957901451938611,
+  "max_ss_100C_1v60": 0.8287495368982077,
+  "max_tt_025C_1v80": 0.30741188242871065,
+  "min_ff_n40C_1v95": 0.10031953329775438,
+  "min_ss_100C_1v60": 0.8186438425530512,
+  "min_tt_025C_1v80": 0.30195624633140666,
+  "nom_ff_n40C_1v95": 0.10174616992474575,
+  "nom_ss_100C_1v60": 0.8230216741075667,
+  "nom_tt_025C_1v80": 0.3018780866282626
+ },
+ "setup_ws_ns": {
+  "max_ff_n40C_1v95": 30.17135071624375,
+  "max_ss_100C_1v60": 13.031567305218859,
+  "max_tt_025C_1v80": 28.13380186226595,
+  "min_ff_n40C_1v95": 30.569521113056346,
+  "min_ss_100C_1v60": 15.670295726784763,
+  "min_tt_025C_1v80": 28.51303984734877,
+  "nom_ff_n40C_1v95": 30.40501980693443,
+  "nom_ss_100C_1v60": 14.510476786401632,
+  "nom_tt_025C_1v80": 28.337077486574906
+ }
+}
