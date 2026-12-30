@@ -15,6 +15,24 @@ IMG, MEDIA = ROOT / "docs/img/core-layout.png", ROOT / "docs/site/media/core-lay
 esc = html.escape
 
 
+def fpga_images(*modules):
+    """The FPGA plans whose file lists name any of these modules."""
+    return sorted(f.stem for f in (ROOT / "plans").glob("*.yaml") if any(m in f.read_text() for m in modules))
+
+
+def hollow(d):
+    """The sentence for the TPU and vector unit when the layout holds only their control logic."""
+    b = next((b for b in d["blocks"] if b["role"] == "cat6"), None)
+    if not b or any(k.split(".")[-1] in ("u_array", "u_feeder", "u_lanes", "u_alu") and v > 50 for k, v in b.get("parts", {}).items()):
+        return ""
+    have = ", ".join(f"<code>{esc(k)}</code> ({v:,})" for k, v in b.get("parts", {}).items())
+    imgs = ", ".join(f"<code>{esc(i)}</code>" for i in fpga_images("tpu_array", "simd_lanes"))
+    return (f"<b>No TPU or vector arithmetic in this core.</b> Of the TPU (slot 2) and the vector unit (slot 1) only control, "
+            f"drain and serial logic is in the layout, {b['cells']:,} cells in all: {have}. Synthesis removed the TPU's array and "
+            f"feeders and the vector unit's lanes, so this core cannot run their jobs as built. Their arithmetic is in the FPGA "
+            f"images {imgs} (built, never run on a board) and is tested in simulation (<code>make tpu</code>, <code>make simd</code>).")
+
+
 def data():
     return json.loads(DATA.read_text()) if DATA.exists() else None
 
@@ -100,6 +118,7 @@ def section():
   <code>{esc(d['design'])}</code>, the hardened block that would sit inside the OpenFrame chip. The chip around it (padframe,
   pad multiplexer, connection to the harness) has not been laid out, and the run's slew, capacitance and fanout warnings are
   still open.{'' if in_repo else ' Its sources are in a working copy that is not yet committed to this repository.'}</p>
+  {f'<p class="callout warn" role="note">{hollow(d)}</p>' if hollow(d) else ''}
   <h4 class="cr-h">Sign-off checks of this run</h4><div class="cr-tiles">{tile_html}</div>
   <figure class="cr-fig"><img src="media/core-layout.png" width="1200" height="{_img_h()}" loading="lazy" decoding="async" alt="{esc(alt)}">
     <figcaption>Drawn by <code>tools/render_core.py</code> from the run's DEF ({d['die_um'][0]:g} × {d['die_um'][1]:g} µm, SHA-256

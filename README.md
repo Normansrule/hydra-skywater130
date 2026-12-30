@@ -272,6 +272,12 @@ A later layout run of the core block alone, `hydra_mcu_core`: 3 × 4.6 mm with
 chip (its padframe and pad multiplexer have not been laid out) and **not** a tapeout sign-off. The run's sources are in
 a working copy, not yet committed.
 
+**No TPU or vector arithmetic in this core.** Of the TPU (slot 2) and the vector unit (slot 1) only control, drain
+and serial logic is in this layout (394 logic cells: `u_tpu.u_ctrl`, `u_tpu.u_drain`, `u_simd.u_ctrl`, `u_simd.u_ser`, and one cell left under `u_simd.u_lanes`).
+Synthesis removed the TPU's array and feeders and the vector unit's lanes, so this core cannot run their jobs as built.
+Their arithmetic is in the FPGA images `ecp5-evn-tpu`, `ecp5-evn-mem` and `ecp5-evn-two` (built, never run on a board)
+and is tested in simulation (`make tpu`, `make simd`).
+
 | Check, from the run's `metrics.json` | Result |
 |---|---|
 | Magic DRC / route DRC / LVS / XOR / antenna nets | 0 / 0 / 0 / 0 / 0 |

@@ -155,43 +155,94 @@
    "label": "CPU (Sixfold RV64) and its caches",
    "role": "cat1",
    "cells": 131265,
-   "area_mm2": 1.6324
+   "area_mm2": 1.6324,
+   "parts": {
+    "u_cpu.g_cached.u_dcache": 27767,
+    "u_cpu.g_cached.u_icache": 25979,
+    "u_cpu.u_core.control_status_register_file": 12974,
+    "u_cpu.u_core.genblk3": 12399,
+    "u_cpu.u_core.custom_prepare": 9658,
+    "u_cpu.u_core.register_file": 8271,
+    "u_cpu.u_core": 7062,
+    "u_cpu.u_core.custom_unit": 6064
+   }
   },
   {
    "label": "NTT butterflies",
    "role": "cat3",
    "cells": 52620,
-   "area_mm2": 0.55
+   "area_mm2": 0.55,
+   "parts": {
+    "u_ntt.u_ntt.u_ntt": 22569,
+    "u_ntt.u_g8": 5714,
+    "u_ntt.u_g8.g_bf[0]": 5371,
+    "u_ntt.u_g8.g_bf[1]": 5371,
+    "u_ntt.u_g8.g_bf[2]": 5371,
+    "u_ntt.u_g8.g_bf[3]": 5371,
+    "u_ntt.u_ntt.u_dma": 1213,
+    "u_ntt.genblk1.g_shared": 910
+   }
   },
   {
-   "label": "Crypto (SHA-256)",
+   "label": "Crypto (SHA-256 and ChaCha20)",
    "role": "cat5",
    "cells": 13894,
-   "area_mm2": 0.1733
+   "area_mm2": 0.1733,
+   "parts": {
+    "u_crypto.u_hash.u_sha": 7429,
+    "u_crypto.u_chacha": 5182,
+    "u_crypto.u_hash": 1060,
+    "u_crypto": 207,
+    "u_crypto.genblk1.g_sram": 16
+   }
   },
   {
    "label": "Secure boot",
    "role": "cat8",
    "cells": 9276,
-   "area_mm2": 0.1164
+   "area_mm2": 0.1164,
+   "parts": {
+    "u_sboot.u_meas.u_sha": 7430,
+    "u_sboot.u_meas": 1518,
+    "u_sboot": 328
+   }
   },
   {
-   "label": "TPU and vector unit",
+   "label": "TPU and vector unit (what is left of them)",
    "role": "cat6",
    "cells": 394,
-   "area_mm2": 0.0046
+   "area_mm2": 0.0046,
+   "parts": {
+    "u_tpu.u_tpu.u_ctrl": 179,
+    "u_simd.u_simd.u_ctrl": 150,
+    "u_simd.u_simd": 28,
+    "u_simd.u_simd.u_ser": 12,
+    "u_tpu.u_tpu": 12,
+    "u_tpu.u_tpu.u_drain": 12,
+    "u_simd.u_simd.u_lanes": 1
+   }
   },
   {
    "label": "Scheduler, registers, ABI v2, crossbar, SPI",
    "role": "cat2",
    "cells": 14827,
-   "area_mm2": 0.1938
+   "area_mm2": 0.1938,
+   "parts": {
+    "u_cal": 3064,
+    "g_shared.u_ce": 2871,
+    "u_sb": 2244,
+    "u_sel": 1368,
+    "u_abi": 1144,
+    "u_feat": 490,
+    "u_prom": 438
+   }
   },
   {
    "label": "Top level: buffers, antenna diodes, glue",
    "role": "dim",
    "cells": 120968,
-   "area_mm2": 0.9929
+   "area_mm2": 0.9929,
+   "parts": {}
   }
  ],
  "routed_um": {

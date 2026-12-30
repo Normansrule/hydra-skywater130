@@ -38,9 +38,9 @@ SKIP = re.compile(r"__(fill|tapvpwrvgnd|decap|fakediode)|_ef_sc_hd__decap|PHY_|F
 BLOCKS = [
     (r"^u_sys\.g_real_cpu\.", "CPU (Sixfold RV64) and its caches", "cat1"),
     (r"^u_sys\.g_real_ntt\.", "NTT butterflies", "cat3"),
-    (r"^u_sys\.g_real_hash\.", "Crypto (SHA-256)", "cat5"),
+    (r"^u_sys\.g_real_hash\.", "Crypto (SHA-256 and ChaCha20)", "cat5"),
     (r"^u_sys\.g_sboot\.", "Secure boot", "cat8"),
-    (r"^u_sys\.g_real_(tpu|simd)\.", "TPU and vector unit", "cat6"),
+    (r"^u_sys\.g_real_(tpu|simd)\.", "TPU and vector unit (what is left of them)", "cat6"),
     (r"^u_sys\.(u_mom|u_regs|g_abi_v2|u_xbar|u_spi)\.", "Scheduler, registers, ABI v2, crossbar, SPI", "cat2"),
     (r"", "Top level: buffers, antenna diodes, glue", "dim"),
 ]
@@ -94,6 +94,7 @@ def main(run):
     wires = None                   # per layer: segments crossing each pixel
     power = None
     macros, nblk, ablk = [], [0] * len(BLOCKS), [0.0] * len(BLOCKS)
+    parts = [{} for _ in BLOCKS]       # per block: cells under each sub-instance, to say what is in the layout
     length = {l: 0.0 for l in LAYERS}
     sect = None
     with open(def_path, "rb") as fh:
@@ -134,6 +135,10 @@ def main(run):
                 k = next(j for j, r in enumerate(rx) if r.search(name))
                 nblk[k] += 1
                 ablk[k] += w * h
+                seg = name.replace("\\", "").split(".")
+                if len(seg) > 3:
+                    key = ".".join(seg[2:min(len(seg) - 1, 5)])
+                    parts[k][key] = parts[k].get(key, 0) + 1
                 r = min(H - 1, max(0, int(H - (y + h / 2) * sc)))
                 c0, c1 = int(x * sc), (x + w) * sc
                 c0 = min(W - 1, c0)
@@ -158,8 +163,9 @@ def main(run):
         "die_um": list(die), "macros": len(macros),
         "macro_cells": sorted({m["cell"] for m in macros}),
         "macro_list": [{k: (round(v, 2) if isinstance(v, float) else v) for k, v in m.items()} for m in macros],
-        "blocks": [{"label": b[1], "role": b[2], "cells": n, "area_mm2": round(a / 1e6, 4)}
-                   for b, n, a in zip(BLOCKS, nblk, ablk)],
+        "blocks": [{"label": b[1], "role": b[2], "cells": n, "area_mm2": round(a / 1e6, 4),
+                    "parts": dict(sorted(pt.items(), key=lambda kv: -kv[1])[:8])}
+                   for b, n, a, pt in zip(BLOCKS, nblk, ablk, parts)],
         "routed_um": {l: round(v) for l, v in length.items()}, "routed_total_um": round(total),
         "router_wirelength_um": ref,
         "metrics": {k: pick(k) for k in (
